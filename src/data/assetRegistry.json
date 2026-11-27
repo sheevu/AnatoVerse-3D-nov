@@ -1,0 +1,239 @@
+{
+  "version": "1.0.0-vertical-slice",
+  "assets": [
+    {
+      "id": "heart",
+      "nameEn": "Heart & Cardiac Chambers",
+      "nameHi": "\u0939\u0943\u0926\u092f (\u0926\u093f\u0932)",
+      "fmaId": "FMA7274",
+      "system": "cardiovascular",
+      "laterality": "midline",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.0369,
+          1.2366,
+          -0.0317
+        ],
+        "max": [
+          0.0824,
+          1.3455,
+          0.0813
+        ],
+        "center": [
+          0.0227,
+          1.2911,
+          0.0248
+        ]
+      },
+      "lodPaths": {
+        "lod0": "/models/atlas/heart_lod0.glb",
+        "lod1": "/models/atlas/heart_lod1.glb",
+        "lod2": "/models/atlas/heart_lod2.glb"
+      },
+      "triangleCounts": {
+        "lod0": 25515,
+        "lod1": 16308,
+        "lod2": 6513
+      },
+      "meshCount": 14,
+      "verificationStatus": "verified_vertical_slice"
+    },
+    {
+      "id": "lungs",
+      "nameEn": "Lungs & Tracheobronchial Tree",
+      "nameHi": "\u092b\u0947\u092b\u0921\u093c\u0947 (\u092b\u0941\u092b\u094d\u092b\u0941\u0938)",
+      "fmaId": "FMA7333",
+      "system": "respiratory",
+      "laterality": "bilateral",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.1317,
+          1.1661,
+          -0.0839
+        ],
+        "max": [
+          0.1302,
+          1.4606,
+          0.1027
+        ],
+        "center": [
+          -0.0007,
+          1.3133,
+          0.0094
+        ]
+      },
+      "lodPaths": {
+        "lod0": "/models/atlas/lungs_lod0.glb",
+        "lod1": "/models/atlas/lungs_lod1.glb",
+        "lod2": "/models/atlas/lungs_lod2.glb"
+      },
+      "triangleCounts": {
+        "lod0": 9881,
+        "lod1": 6786,
+        "lod2": 2713
+      },
+      "meshCount": 6,
+      "verificationStatus": "verified_vertical_slice"
+    },
+    {
+      "id": "liver",
+      "nameEn": "Liver & Biliary Gallbladder",
+      "nameHi": "\u092f\u0915\u0943\u0924 (\u0932\u093f\u0935\u0930)",
+      "fmaId": "FMA7197",
+      "system": "digestive",
+      "laterality": "right",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.1151,
+          1.0902,
+          -0.0544
+        ],
+        "max": [
+          0.0933,
+          1.258,
+          0.0997
+        ],
+        "center": [
+          -0.0109,
+          1.1741,
+          0.0227
+        ]
+      },
+      "lodPaths": {
+        "lod0": "/models/atlas/liver_lod0.glb",
+        "lod1": "/models/atlas/liver_lod1.glb",
+        "lod2": "/models/atlas/liver_lod2.glb"
+      },
+      "triangleCounts": {
+        "lod0": 5337,
+        "lod1": 4674,
+        "lod2": 1864
+      },
+      "meshCount": 10,
+      "verificationStatus": "verified_vertical_slice"
+    },
+    {
+      "id": "skeleton",
+      "nameEn": "Human Skeletal System",
+      "nameHi": "\u0915\u0902\u0915\u093e\u0932 \u0924\u0902\u0924\u094d\u0930 (\u0939\u0921\u094d\u0921\u093f\u092f\u093e\u0901)",
+      "fmaId": "FMA23881",
+      "system": "skeletal",
+      "laterality": "bilateral",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.2887,
+          0.0552,
+          -0.1128
+        ],
+        "max": [
+          0.2887,
+          1.7055,
+          0.1308
+        ],
+        "center": [
+          0.0,
+          0.8803,
+          0.009
+        ]
+      },
+      "lodPaths": {
+        "lod0": "/models/atlas/skeleton_lod0.glb",
+        "lod1": "/models/atlas/skeleton_lod1.glb",
+        "lod2": "/models/atlas/skeleton_lod2.glb"
+      },
+      "triangleCounts": {
+        "lod0": 419081,
+        "lod1": 191640,
+        "lod2": 76602
+      },
+      "meshCount": 96,
+      "verificationStatus": "verified_vertical_slice"
+    },
+    {
+      "id": "kidneys",
+      "nameEn": "Left & Right Kidneys",
+      "nameHi": "\u0917\u0941\u0930\u094d\u0926\u0947 (\u0915\u093f\u0921\u0928\u0940)",
+      "fmaId": "FMA7204-7205",
+      "system": "urinary",
+      "laterality": "bilateral",
+      "source": "BodyParts3D",
+      "license": "CC-BY-SA 2.1 JP",
+      "boundingBox": {
+        "min": [
+          -0.0876,
+          0.9668,
+          0.0596
+        ],
+        "max": [
+          0.0904,
+          1.0904,
+          0.1119
+        ],
+        "center": [
+          0.0014,
+          1.0286,
+          0.0857
+        ]
+      },
+      "lodPaths": {
+        "lod0": "/models/atlas/kidneys_lod0.glb",
+        "lod1": "/models/atlas/kidneys_lod1.glb",
+        "lod2": "/models/atlas/kidneys_lod2.glb"
+      },
+      "triangleCounts": {
+        "lod0": 5292,
+        "lod1": 2379,
+        "lod2": 950
+      },
+      "meshCount": 2,
+      "verificationStatus": "verified_vertical_slice"
+    },
+    {
+      "id": "body",
+      "nameEn": "External Body Integument",
+      "nameHi": "\u092c\u093e\u0939\u0930\u0940 \u0936\u0930\u0940\u0930 (\u0924\u094d\u0935\u091a\u093e)",
+      "fmaId": "FMA7163",
+      "system": "integumentary",
+      "laterality": "midline",
+      "source": "BodyParts3D",
+      "license": "CC-BY-SA 2.1 JP",
+      "boundingBox": {
+        "min": [
+          -0.3341,
+          -0.0781,
+          -0.0452
+        ],
+        "max": [
+          0.3328,
+          1.6414,
+          0.2468
+        ],
+        "center": [
+          -0.0006,
+          0.7816,
+          0.1008
+        ]
+      },
+      "lodPaths": {
+        "lod0": "/models/atlas/body_lod0.glb",
+        "lod1": "/models/atlas/body_lod1.glb",
+        "lod2": "/models/atlas/body_lod2.glb"
+      },
+      "triangleCounts": {
+        "lod0": 203382,
+        "lod1": 91521,
+        "lod2": 36607
+      },
+      "meshCount": 1,
+      "verificationStatus": "verified_vertical_slice"
+    }
+  ]
+}

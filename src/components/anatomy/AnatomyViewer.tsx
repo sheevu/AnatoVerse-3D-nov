@@ -2,6 +2,19 @@ import React, { Suspense, useState, useMemo, useRef, useEffect, useCallback } fr
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF, Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+(THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
+(THREE.BufferGeometry.prototype as any).disposeBoundsTree = disposeBoundsTree;
+(THREE.Mesh.prototype as any).raycast = acceleratedRaycast;
+
+const VERTICAL_SLICE_ATLAS = new Set(['heart', 'lungs', 'liver', 'kidneys']);
+const extendMeshoptLoader = (loader: any) => {
+  if (loader && typeof loader.setMeshoptDecoder === 'function') {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  }
+};
 import { OrganKey, TestRow, SkinMode, AnatomicalLayers, AnatomicalSystemKey } from '../../types';
 import { ORGANS } from '../../services/medicalRules';
 import { useTranslation } from 'react-i18next';
@@ -514,7 +527,10 @@ function OrganModel({
   const organMeta = ORGANS[organKey];
   const [hovered, setHovered] = useState(false);
 
-  const { scene } = useGLTF(`/models/${organKey}.glb`);
+  const modelUrl = VERTICAL_SLICE_ATLAS.has(organKey)
+    ? `/models/atlas/${organKey}_${isSelected ? 'lod0' : 'lod2'}.glb`
+    : `/models/${organKey}.glb`;
+  const { scene } = useGLTF(modelUrl, false, false, extendMeshoptLoader);
 
   // Clone scene and apply premium MeshPhysicalMaterial for wet, realistic biological tissue with light absorption
   const { clonedScene, materials } = useMemo(() => {
@@ -526,7 +542,12 @@ function OrganModel({
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
         if (mesh.geometry) {
-          mesh.geometry.computeVertexNormals();
+          if (!mesh.geometry.attributes.normal) {
+            mesh.geometry.computeVertexNormals();
+          }
+          if (typeof (mesh.geometry as any).computeBoundsTree === 'function') {
+            (mesh.geometry as any).computeBoundsTree();
+          }
         }
         const mat = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(organMeta.color),
@@ -808,16 +829,18 @@ function BodyShell({
 }) {
   if (mode === 'hidden') return null;
 
-  const { scene } = useGLTF('/models/body.glb');
+  const { scene } = useGLTF('/models/atlas/body_lod2.glb', false, false, extendMeshoptLoader);
   const { clonedScene, meshList } = useMemo(() => {
     const clone = scene.clone(true);
     const list: THREE.Mesh[] = [];
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const m = child as THREE.Mesh;
-        if (m.geometry) {
+        if (m.geometry && !m.geometry.attributes.normal) {
           m.geometry.computeVertexNormals();
         }
+        // Allow raycasting/selection to pass through translucent body shell to internal organs
+        m.raycast = () => null;
         list.push(m);
       }
     });
@@ -919,7 +942,7 @@ function SkeletalSystem({
   clippingPlane?: THREE.Plane | null;
   explodedRatio?: number;
 }) {
-  const { scene } = useGLTF('/models/skeleton.glb');
+  const { scene } = useGLTF('/models/atlas/skeleton_lod2.glb', false, false, extendMeshoptLoader);
   const groupRef = useRef<THREE.Group>(null);
 
   const clonedScene = useMemo(() => {
@@ -3109,7 +3132,7 @@ export function AnatomyViewer({
           )}
 
           {/* HBE-Style Glowing Body System Selector Pills */}
-          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 backdrop-blur-xl border border-cyan-500/25 shadow-xl pointer-events-auto max-w-[94vw] overflow-x-auto">
+          <div className="absolute bottom-[120px] lg:bottom-[68px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 backdrop-blur-xl border border-cyan-500/25 shadow-xl pointer-events-auto max-w-[94vw] overflow-x-auto">
             {(
               [
                 { id: 'all', label: 'FULL BODY' },
@@ -3136,7 +3159,7 @@ export function AnatomyViewer({
           </div>
 
           {/* Apple Vision Pro Floating Thumb Action Island */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-white/10 shadow-2xl pointer-events-auto max-w-[94vw] overflow-x-auto">
+          <div className="absolute bottom-16 lg:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-white/10 shadow-2xl pointer-events-auto max-w-[94vw] overflow-x-auto">
             {/* Continuous X-Ray Toggle / Popover */}
             <button
               onClick={() => setShowXraySliderPopup(!showXraySliderPopup)}
@@ -3890,8 +3913,14 @@ export function AnatomyViewer({
   );
 }
 
-useGLTF.preload('/models/body.glb');
-useGLTF.preload('/models/skeleton.glb');
+useGLTF.preload('/models/atlas/body_lod2.glb', false, false, extendMeshoptLoader);
+useGLTF.preload('/models/atlas/skeleton_lod2.glb', false, false, extendMeshoptLoader);
 useGLTF.preload('/models/vascular.glb');
-ALL_ORGAN_KEYS.forEach((k) => useGLTF.preload(`/models/${k}.glb`));
+ALL_ORGAN_KEYS.forEach((k) => {
+  if (VERTICAL_SLICE_ATLAS.has(k)) {
+    useGLTF.preload(`/models/atlas/${k}_lod2.glb`, false, false, extendMeshoptLoader);
+  } else {
+    useGLTF.preload(`/models/${k}.glb`);
+  }
+});
 
