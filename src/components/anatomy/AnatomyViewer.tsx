@@ -56,6 +56,7 @@ import {
   Minimize,
   EyeOff,
   Award,
+  Ruler,
 } from 'lucide-react';
 import { ANATOMICAL_STRUCTURES } from '../../data/anatomyNomenclature';
 import { DeepAnatomyModal } from './DeepAnatomyModal';
@@ -65,6 +66,7 @@ import { AnatomyMiniMap } from './AnatomyMiniMap';
 import { GuidedTourModal } from './GuidedTourModal';
 import { AnatomyQuizModal } from './AnatomyQuizModal';
 import { QuickScanModal } from './QuickScanModal';
+import { MeasurementTool, MeasurementPoint } from './MeasurementTool';
 import { playOrganClickChime } from '../../utils/audioChime';
 import bp3dCatalog from '../../data/bp3dCatalog.json';
 import { web3Service, Web3AttestationResult } from '../../services/web3HealthVerification';
@@ -1294,6 +1296,10 @@ function SceneContent({
   onUnzoom,
   isScannerWaveActive = false,
   isLoupeActive = false,
+  isMeasureMode = false,
+  measurePoints = [],
+  onMeasurePoint,
+  onClearMeasure,
 }: {
   activeOrgan: OrganKey | null;
   hoveredOrgan: OrganKey | null;
@@ -1306,6 +1312,10 @@ function SceneContent({
   onUnzoom: () => void;
   isScannerWaveActive?: boolean;
   isLoupeActive?: boolean;
+  isMeasureMode?: boolean;
+  measurePoints?: MeasurementPoint[];
+  onMeasurePoint?: (pt: [number, number, number]) => void;
+  onClearMeasure?: () => void;
 }) {
   // Dynamic 3-Axis Anatomical Cross-Section Plane
   const clippingPlane = useMemo(() => {
@@ -1461,6 +1471,13 @@ function SceneContent({
           onUnzoom={onUnzoom}
         />
       )}
+
+      {/* 3D Anatomical Distance Measurement Overlay */}
+      <MeasurementTool
+        active={isMeasureMode}
+        points={measurePoints}
+        onClear={() => onClearMeasure?.()}
+      />
 
       {/* Interactive Organ Name Badges & Pins for Full Body Mode */}
       {layers.showLabels && !isolateMode && (
@@ -1639,6 +1656,8 @@ export function AnatomyViewer({
   const [isQuickScanOpen, setIsQuickScanOpen] = useState(false);
   const [internalReportRows, setInternalReportRows] = useState<TestRow[] | null>(null);
   const [scannedReportTitle, setScannedReportTitle] = useState<string>('');
+  const [isMeasureMode, setIsMeasureMode] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<MeasurementPoint[]>([]);
   const activeReportRows = internalReportRows || reportRows;
 
   // WebGL context loss recovery listeners
@@ -3018,6 +3037,12 @@ export function AnatomyViewer({
                 onUnzoom={() => handleSelectOrgan(null)}
                 isScannerWaveActive={isScannerWaveActive}
                 isLoupeActive={isLoupeActive}
+                isMeasureMode={isMeasureMode}
+                measurePoints={measurePoints}
+                onMeasurePoint={(pt) => {
+                  setMeasurePoints((prev) => (prev.length >= 2 ? [{ position: pt }] : [...prev, { position: pt }]));
+                }}
+                onClearMeasure={() => setMeasurePoints([])}
               />
             </Canvas>
           )}
@@ -3093,6 +3118,23 @@ export function AnatomyViewer({
               title="Toggle Optical Refraction Diagnostic Loupe"
             >
               <Crosshair className="w-3.5 h-3.5 text-sky-400" />
+            </button>
+
+            {/* 3D Distance Measurement Tool Toggle */}
+            <button
+              onClick={() => {
+                setIsMeasureMode(!isMeasureMode);
+                if (isMeasureMode) setMeasurePoints([]);
+              }}
+              className={`px-2.5 py-1.5 rounded-xl border font-bold flex items-center gap-1 text-xs transition-all shrink-0 ${
+                isMeasureMode
+                  ? 'bg-sky-600 border-sky-400 text-white shadow-md'
+                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white'
+              }`}
+              title="Measure 3D distance between any two anatomical points"
+            >
+              <Ruler className="w-3.5 h-3.5 text-sky-400" />
+              <span className="hidden xs:inline">Measure</span>
             </button>
 
             {/* Fullscreen Immersive Mode Toggle */}
