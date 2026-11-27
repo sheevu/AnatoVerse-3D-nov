@@ -41,7 +41,7 @@ export function App() {
     return null;
   });
 
-  const [currentTab, setCurrentTab] = useState<string>('dashboard');
+  const [currentTab, setCurrentTab] = useState<string>('anatomy');
   const [profiles, setProfiles] = useState<FamilyProfile[]>([]);
   const [activeProfileId, setActiveProfileIdState] = useState<string>('');
   const [reports, setReports] = useState<MedicalReport[]>([]);

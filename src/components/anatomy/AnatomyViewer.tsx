@@ -843,14 +843,45 @@ function BodyShell({
         clippingPlanes: planes,
         clipShadows: true,
       }),
-      hologram: new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#a7f3d0'),
-        roughness: 0.2,
-        metalness: 0.1,
+      hologram: new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color('#38bdf8') },
+          uRimColor: { value: new THREE.Color('#00e5ff') },
+          uOpacity: { value: Math.max(0.18, opacity * 1.4) },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+          varying vec3 vWorldPos;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPosition = -mvPosition.xyz;
+            vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform vec3 uRimColor;
+          uniform float uOpacity;
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 normal = normalize(vNormal);
+            vec3 viewDir = normalize(vViewPosition);
+            float fresnel = pow(1.0 - abs(dot(normal, viewDir)), 2.5);
+            float scanline = 0.92 + 0.08 * sin(vWorldPos.y * 120.0);
+            vec3 col = mix(uColor, uRimColor, fresnel) * scanline;
+            float alpha = clamp(fresnel * 0.85 + uOpacity * 0.15, 0.03, 0.92);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
         transparent: true,
-        opacity: opacity,
         depthWrite: false,
         side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
         clippingPlanes: planes,
       }),
       glass: new THREE.MeshPhysicalMaterial({
@@ -1478,6 +1509,25 @@ function SceneContent({
         points={measurePoints}
         onClear={() => onClearMeasure?.()}
       />
+
+      {/* Radial Risk Hotspot Rings for Abnormal Organs (matching clinical HUD) */}
+      {ALL_ORGAN_KEYS.filter((k) => highlightedOrgans.has(k)).map((k) => {
+        const pos = ORGANS[k].position;
+        const sev = highlightedOrgans.get(k);
+        const ringColor = sev === 'high' ? '#ef4444' : '#f59e0b';
+        return (
+          <group key={`hotspot-${k}`} position={[pos[0], pos[1], pos[2] + 0.12]}>
+            <mesh>
+              <ringGeometry args={[0.06, 0.075, 32]} />
+              <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} transparent opacity={0.85} />
+            </mesh>
+            <mesh>
+              <ringGeometry args={[0.095, 0.105, 32]} />
+              <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} transparent opacity={0.45} />
+            </mesh>
+          </group>
+        );
+      })}
 
       {/* Interactive Organ Name Badges & Pins for Full Body Mode */}
       {layers.showLabels && !isolateMode && (
@@ -3057,6 +3107,33 @@ export function AnatomyViewer({
               <span>Exit Immersive View</span>
             </button>
           )}
+
+          {/* HBE-Style Glowing Body System Selector Pills */}
+          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 backdrop-blur-xl border border-cyan-500/25 shadow-xl pointer-events-auto max-w-[94vw] overflow-x-auto">
+            {(
+              [
+                { id: 'all', label: 'FULL BODY' },
+                { id: 'skeletal', label: 'SKELETAL' },
+                { id: 'cardiovascular', label: 'CIRCULATORY' },
+                { id: 'digestive', label: 'DIGESTIVE' },
+                { id: 'respiratory', label: 'RESPIRATORY' },
+                { id: 'nervous', label: 'NERVOUS' },
+                { id: 'urinary', label: 'URINARY' },
+              ] as const
+            ).map((sys) => (
+              <button
+                key={sys.id}
+                onClick={() => handleToggleSystem(sys.id)}
+                className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all shrink-0 ${
+                  activeSystemFilter === sys.id
+                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent'
+                }`}
+              >
+                {sys.label}
+              </button>
+            ))}
+          </div>
 
           {/* Apple Vision Pro Floating Thumb Action Island */}
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-white/10 shadow-2xl pointer-events-auto max-w-[94vw] overflow-x-auto">
