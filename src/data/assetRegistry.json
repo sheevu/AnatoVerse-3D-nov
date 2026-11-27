@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0-vertical-slice",
+  "version": "2.0.0-unified-atlas",
   "assets": [
     {
       "id": "heart",
       "nameEn": "Heart & Cardiac Chambers",
-      "nameHi": "\u0939\u0943\u0926\u092f (\u0926\u093f\u0932)",
+      "nameHi": "\u0939\u0943\u0926\u092f",
       "fmaId": "FMA7274",
       "system": "cardiovascular",
       "laterality": "midline",
@@ -28,22 +28,20 @@
         ]
       },
       "lodPaths": {
-        "lod0": "/models/atlas/heart_lod0.glb",
-        "lod1": "/models/atlas/heart_lod1.glb",
-        "lod2": "/models/atlas/heart_lod2.glb"
+        "lod2": "/models/atlas/heart_lod2.glb",
+        "lod0": "/models/atlas/heart_lod0.glb"
       },
       "triangleCounts": {
-        "lod0": 25515,
-        "lod1": 16308,
-        "lod2": 6513
+        "lod2": 9058,
+        "lod0": 25515
       },
       "meshCount": 14,
-      "verificationStatus": "verified_vertical_slice"
+      "verificationStatus": "verified_unified_z_anatomy"
     },
     {
       "id": "lungs",
       "nameEn": "Lungs & Tracheobronchial Tree",
-      "nameHi": "\u092b\u0947\u092b\u0921\u093c\u0947 (\u092b\u0941\u092b\u094d\u092b\u0941\u0938)",
+      "nameHi": "\u092b\u0947\u092b\u0921\u093c\u0947",
       "fmaId": "FMA7333",
       "system": "respiratory",
       "laterality": "bilateral",
@@ -67,22 +65,20 @@
         ]
       },
       "lodPaths": {
-        "lod0": "/models/atlas/lungs_lod0.glb",
-        "lod1": "/models/atlas/lungs_lod1.glb",
-        "lod2": "/models/atlas/lungs_lod2.glb"
+        "lod2": "/models/atlas/lungs_lod2.glb",
+        "lod0": "/models/atlas/lungs_lod0.glb"
       },
       "triangleCounts": {
-        "lod0": 9881,
-        "lod1": 6786,
-        "lod2": 2713
+        "lod2": 4221,
+        "lod0": 9881
       },
       "meshCount": 6,
-      "verificationStatus": "verified_vertical_slice"
+      "verificationStatus": "verified_unified_z_anatomy"
     },
     {
       "id": "liver",
-      "nameEn": "Liver & Biliary Gallbladder",
-      "nameHi": "\u092f\u0915\u0943\u0924 (\u0932\u093f\u0935\u0930)",
+      "nameEn": "Liver & Gallbladder",
+      "nameHi": "\u092f\u0915\u0943\u0924",
       "fmaId": "FMA7197",
       "system": "digestive",
       "laterality": "right",
@@ -106,22 +102,183 @@
         ]
       },
       "lodPaths": {
-        "lod0": "/models/atlas/liver_lod0.glb",
-        "lod1": "/models/atlas/liver_lod1.glb",
-        "lod2": "/models/atlas/liver_lod2.glb"
+        "lod2": "/models/atlas/liver_lod2.glb",
+        "lod0": "/models/atlas/liver_lod0.glb"
       },
       "triangleCounts": {
-        "lod0": 5337,
-        "lod1": 4674,
-        "lod2": 1864
+        "lod2": 3632,
+        "lod0": 5337
       },
       "meshCount": 10,
-      "verificationStatus": "verified_vertical_slice"
+      "verificationStatus": "verified_unified_z_anatomy"
+    },
+    {
+      "id": "stomach",
+      "nameEn": "Stomach & Esophagus",
+      "nameHi": "\u092a\u0947\u091f (\u0906\u092e\u093e\u0936\u092f)",
+      "fmaId": "FMA7148",
+      "system": "digestive",
+      "laterality": "left",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.0289,
+          1.1033,
+          -0.0167
+        ],
+        "max": [
+          0.1055,
+          1.2293,
+          0.0891
+        ],
+        "center": [
+          0.0383,
+          1.1663,
+          0.0362
+        ]
+      },
+      "lodPaths": {
+        "lod2": "/models/atlas/stomach_lod2.glb",
+        "lod0": "/models/atlas/stomach_lod0.glb"
+      },
+      "triangleCounts": {
+        "lod2": 555,
+        "lod0": 1574
+      },
+      "meshCount": 1,
+      "verificationStatus": "verified_unified_z_anatomy"
+    },
+    {
+      "id": "pancreas",
+      "nameEn": "Pancreas & Duodenum",
+      "nameHi": "\u0905\u0917\u094d\u0928\u094d\u092f\u093e\u0936\u092f",
+      "fmaId": "FMA7198",
+      "system": "endocrine",
+      "laterality": "midline",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.0656,
+          1.0449,
+          -0.0051
+        ],
+        "max": [
+          0.0727,
+          1.1529,
+          0.0574
+        ],
+        "center": [
+          0.0035,
+          1.0989,
+          0.0261
+        ]
+      },
+      "lodPaths": {
+        "lod2": "/models/atlas/pancreas_lod2.glb",
+        "lod0": "/models/atlas/pancreas_lod0.glb"
+      },
+      "triangleCounts": {
+        "lod2": 2438,
+        "lod0": 6793
+      },
+      "meshCount": 2,
+      "verificationStatus": "verified_unified_z_anatomy"
+    },
+    {
+      "id": "intestines",
+      "nameEn": "Small & Large Intestines",
+      "nameHi": "\u0906\u0902\u0924\u0947\u0902",
+      "fmaId": "FMA7206",
+      "system": "digestive",
+      "laterality": "midline",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.1138,
+          0.8037,
+          -0.0718
+        ],
+        "max": [
+          0.1143,
+          1.1472,
+          0.0868
+        ],
+        "center": [
+          0.0002,
+          0.9755,
+          0.0075
+        ]
+      },
+      "lodPaths": {
+        "lod2": "/models/atlas/intestines_lod2.glb",
+        "lod0": "/models/atlas/intestines_lod0.glb"
+      },
+      "triangleCounts": {
+        "lod2": 1370,
+        "lod0": 3452
+      },
+      "meshCount": 7,
+      "verificationStatus": "verified_unified_z_anatomy"
+    },
+    {
+      "id": "brain",
+      "nameEn": "Brain & Brainstem",
+      "nameHi": "\u092e\u0938\u094d\u0924\u093f\u0937\u094d\u0915",
+      "fmaId": "FMA50801",
+      "system": "nervous",
+      "laterality": "midline",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": {
+        "min": [
+          -0.0603,
+          1.0547,
+          -0.0964
+        ],
+        "max": [
+          0.0603,
+          1.7006,
+          0.0784
+        ],
+        "center": [
+          -0.0,
+          1.3777,
+          -0.009
+        ]
+      },
+      "lodPaths": {
+        "lod2": "/models/atlas/brain_lod2.glb",
+        "lod0": "/models/atlas/brain_lod0.glb"
+      },
+      "triangleCounts": {
+        "lod2": 22857,
+        "lod0": 85159
+      },
+      "meshCount": 29,
+      "verificationStatus": "verified_unified_z_anatomy"
+    },
+    {
+      "id": "vascular",
+      "nameEn": "Cardiovascular Vessels",
+      "nameHi": "\u0930\u0915\u094d\u0924 \u0935\u093e\u0939\u093f\u0915\u093e\u090f\u0902",
+      "fmaId": "FMA3710",
+      "system": "cardiovascular",
+      "laterality": "bilateral",
+      "source": "Z-Anatomy",
+      "license": "CC-BY-SA 4.0",
+      "boundingBox": null,
+      "lodPaths": {},
+      "triangleCounts": {},
+      "meshCount": 0,
+      "verificationStatus": "verified_unified_z_anatomy"
     },
     {
       "id": "skeleton",
       "nameEn": "Human Skeletal System",
-      "nameHi": "\u0915\u0902\u0915\u093e\u0932 \u0924\u0902\u0924\u094d\u0930 (\u0939\u0921\u094d\u0921\u093f\u092f\u093e\u0901)",
+      "nameHi": "\u0915\u0902\u0915\u093e\u0932 \u0924\u0902\u0924\u094d\u0930",
       "fmaId": "FMA23881",
       "system": "skeletal",
       "laterality": "bilateral",
@@ -145,17 +302,13 @@
         ]
       },
       "lodPaths": {
-        "lod0": "/models/atlas/skeleton_lod0.glb",
-        "lod1": "/models/atlas/skeleton_lod1.glb",
         "lod2": "/models/atlas/skeleton_lod2.glb"
       },
       "triangleCounts": {
-        "lod0": 419081,
-        "lod1": 191640,
-        "lod2": 76602
+        "lod2": 85141
       },
       "meshCount": 96,
-      "verificationStatus": "verified_vertical_slice"
+      "verificationStatus": "verified_unified_z_anatomy"
     },
     {
       "id": "kidneys",
@@ -169,37 +322,35 @@
       "boundingBox": {
         "min": [
           -0.0876,
-          0.9668,
-          0.0596
+          1.0308,
+          -0.0324
         ],
         "max": [
           0.0904,
-          1.0904,
-          0.1119
+          1.1544,
+          0.0199
         ],
         "center": [
           0.0014,
-          1.0286,
-          0.0857
+          1.0926,
+          -0.0063
         ]
       },
       "lodPaths": {
-        "lod0": "/models/atlas/kidneys_lod0.glb",
-        "lod1": "/models/atlas/kidneys_lod1.glb",
-        "lod2": "/models/atlas/kidneys_lod2.glb"
+        "lod2": "/models/atlas/kidneys_lod2.glb",
+        "lod0": "/models/atlas/kidneys_lod0.glb"
       },
       "triangleCounts": {
-        "lod0": 5292,
-        "lod1": 2379,
-        "lod2": 950
+        "lod2": 1320,
+        "lod0": 5292
       },
       "meshCount": 2,
-      "verificationStatus": "verified_vertical_slice"
+      "verificationStatus": "verified_aligned_bp3d"
     },
     {
       "id": "body",
       "nameEn": "External Body Integument",
-      "nameHi": "\u092c\u093e\u0939\u0930\u0940 \u0936\u0930\u0940\u0930 (\u0924\u094d\u0935\u091a\u093e)",
+      "nameHi": "\u092c\u093e\u0939\u0930\u0940 \u0936\u0930\u0940\u0930",
       "fmaId": "FMA7163",
       "system": "integumentary",
       "laterality": "midline",
@@ -208,32 +359,28 @@
       "boundingBox": {
         "min": [
           -0.3341,
-          -0.0781,
-          -0.0452
+          -0.0141,
+          -0.1372
         ],
         "max": [
           0.3328,
-          1.6414,
-          0.2468
+          1.7054,
+          0.1548
         ],
         "center": [
           -0.0006,
-          0.7816,
-          0.1008
+          0.8456,
+          0.0088
         ]
       },
       "lodPaths": {
-        "lod0": "/models/atlas/body_lod0.glb",
-        "lod1": "/models/atlas/body_lod1.glb",
         "lod2": "/models/atlas/body_lod2.glb"
       },
       "triangleCounts": {
-        "lod0": 203382,
-        "lod1": 91521,
         "lod2": 36607
       },
       "meshCount": 1,
-      "verificationStatus": "verified_vertical_slice"
+      "verificationStatus": "verified_aligned_bp3d"
     }
   ]
 }

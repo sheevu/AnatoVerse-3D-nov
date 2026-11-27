@@ -1,20 +1,11 @@
 """
-VedaShield AI — Reproducible Automated Blender 5.2 LTS Anatomy Asset Pipeline
-Phase 1 Vertical-Slice Prototype:
-  - Heart (Z-Anatomy, CC-BY-SA 4.0)
-  - Lungs & Trachea (Z-Anatomy, CC-BY-SA 4.0)
-  - Liver & Gallbladder (Z-Anatomy, CC-BY-SA 4.0)
-  - Kidneys Left & Right (BodyParts3D FMA7205/FMA7204, CC-BY-SA 2.1 JP — excludes CC-BY-NC Z-Anatomy kidney)
-  - Skeleton (Z-Anatomy, CC-BY-SA 4.0 — Skull, Spine, Ribcage, Pelvis, Limbs as separate named meshes)
-  - External Body Shell (BodyParts3D FMA7163, CC-BY-SA 2.1 JP)
-
-Generates 3 LODs (LOD0 high, LOD1 medium, LOD2 mobile) + Asset Registry (src/data/assetRegistry.json).
+VedaShield AI — Unified Z-Anatomy + BodyParts3D Master Asset Pipeline
+Exports ALL anatomical systems in a single unified meter coordinate frame (Z-Anatomy Y: 0.05..1.70m, Z_center: ~0.01m).
+Excludes CC-BY-NC Z-Anatomy Kidney/Inner Ear; aligns BodyParts3D Kidneys & External Body to Z-Anatomy skeleton.
 """
 
 import os
-import sys
 import json
-import math
 import bpy
 from mathutils import Vector
 
@@ -28,27 +19,23 @@ REGISTRY_PATH = os.path.join(REPO_ROOT, "src", "data", "assetRegistry.json")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(os.path.dirname(REGISTRY_PATH), exist_ok=True)
 
-LOD_RATIOS = {
-    "lod0": 1.00,  # High-resolution inspection
-    "lod1": 0.45,  # Standard desktop/tablet
-    "lod2": 0.18,  # Mobile performance budget
-}
-
-# Medical PBR base colors (linear RGBA)
 SYSTEM_PBR = {
-    "heart": (0.62, 0.09, 0.10, 1.0, 0.28),
-    "lungs": (0.78, 0.42, 0.44, 1.0, 0.35),
-    "liver": (0.42, 0.13, 0.08, 1.0, 0.24),
-    "kidneys": (0.38, 0.10, 0.11, 1.0, 0.26),
-    "skeleton": (0.86, 0.82, 0.72, 1.0, 0.45),
+    "heart": (0.65, 0.10, 0.11, 1.0, 0.26),
+    "lungs": (0.80, 0.44, 0.46, 1.0, 0.34),
+    "liver": (0.44, 0.14, 0.09, 1.0, 0.24),
+    "stomach": (0.76, 0.34, 0.24, 1.0, 0.28),
+    "pancreas": (0.84, 0.62, 0.22, 1.0, 0.32),
+    "intestines": (0.78, 0.48, 0.40, 1.0, 0.32),
+    "brain": (0.82, 0.64, 0.66, 1.0, 0.30),
+    "kidneys": (0.40, 0.11, 0.12, 1.0, 0.26),
+    "skeleton": (0.88, 0.84, 0.74, 1.0, 0.45),
+    "vascular": (0.72, 0.08, 0.10, 1.0, 0.25),
     "body": (0.76, 0.64, 0.58, 0.18, 0.35),
 }
 
 
 def ensure_material(name: str, rgba, roughness: float):
-    mat = bpy.data.materials.get(name)
-    if not mat:
-        mat = bpy.data.materials.new(name=name)
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     if bsdf:
@@ -57,25 +44,11 @@ def ensure_material(name: str, rgba, roughness: float):
     return mat
 
 
-def prepare_mesh_for_export(obj, mat, unwrap_uv=True):
-    bpy.context.view_layer.objects.active = obj
-    # Smooth shading
+def prepare_mesh_fast(obj, mat):
     if obj.data and hasattr(obj.data, "polygons"):
-        for p in obj.data.polygons:
-            p.use_smooth = True
-    # Assign material
+        obj.data.polygons.foreach_set("use_smooth", [True] * len(obj.data.polygons))
     obj.data.materials.clear()
     obj.data.materials.append(mat)
-    # Generate clean UVs if missing (for normal/PBR texture support)
-    if unwrap_uv and len(obj.data.uv_layers) == 0 and len(obj.data.polygons) > 0:
-        try:
-            bpy.ops.object.mode_set(mode="EDIT")
-            bpy.ops.mesh.select_all(action="SELECT")
-            bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.02)
-            bpy.ops.object.mode_set(mode="OBJECT")
-        except Exception:
-            if bpy.context.mode != "OBJECT":
-                bpy.ops.object.mode_set(mode="OBJECT")
 
 
 def compute_world_bounds(objs):
@@ -90,7 +63,6 @@ def compute_world_bounds(objs):
             maxs.x = max(maxs.x, wc.x)
             maxs.y = max(maxs.y, wc.y)
             maxs.z = max(maxs.z, wc.z)
-    # Convert Blender Z-up to glTF Y-up for registry
     return {
         "min": [round(mins.x, 4), round(mins.z, 4), round(-maxs.y, 4)],
         "max": [round(maxs.x, 4), round(maxs.z, 4), round(-mins.y, 4)],
@@ -102,39 +74,30 @@ def compute_world_bounds(objs):
     }
 
 
-def export_lods(group_id: str, objs, registry_entry: dict):
+def export_group(group_id: str, objs, lods=(("lod2", 0.22), ("lod0", 1.0))):
     if not objs:
-        print(f"[!] No objects found for {group_id}, skipping.")
-        return
-
-    lod_paths = {}
-    tri_counts = {}
-
-    for lod_key, ratio in LOD_RATIOS.items():
+        return {}, {}, 0
+    lod_paths, tri_counts = {}, {}
+    for lod_key, ratio in lods:
         bpy.ops.object.select_all(action="DESELECT")
-        temp_clones = []
+        clones = []
         total_tris = 0
-
         for src in objs:
             if src.type != "MESH" or len(src.data.polygons) == 0:
                 continue
-            clone = src.copy()
-            clone.data = src.data.copy()
-            bpy.context.scene.collection.objects.link(clone)
-
-            if ratio < 0.99 and len(clone.data.polygons) > 120:
-                mod = clone.modifiers.new(name="LOD_Decimate", type="DECIMATE")
+            c = src.copy()
+            c.data = src.data.copy()
+            bpy.context.scene.collection.objects.link(c)
+            if ratio < 0.99 and len(c.data.polygons) > 150:
+                mod = c.modifiers.new(name="Decimate", type="DECIMATE")
                 mod.ratio = ratio
                 mod.use_collapse_triangulate = True
-                bpy.context.view_layer.objects.active = clone
+                bpy.context.view_layer.objects.active = c
                 bpy.ops.object.modifier_apply(modifier=mod.name)
-
-            total_tris += len(clone.data.polygons)
-            temp_clones.append(clone)
-
-        for c in temp_clones:
+            total_tris += len(c.data.polygons)
+            clones.append(c)
+        for c in clones:
             c.select_set(True)
-
         out_file = f"{group_id}_{lod_key}.glb"
         out_path = os.path.join(OUT_DIR, out_file)
         bpy.ops.export_scene.gltf(
@@ -147,55 +110,21 @@ def export_lods(group_id: str, objs, registry_entry: dict):
             export_materials="EXPORT",
             export_apply=True,
         )
-
-        # Clean up clones
-        for c in temp_clones:
+        for c in clones:
             bpy.data.objects.remove(c, do_unlink=True)
-
         lod_paths[lod_key] = f"/models/atlas/{out_file}"
         tri_counts[lod_key] = total_tris
-        print(f"  [+] Exported {out_file}: {len(objs)} meshes, {total_tris} tris, {os.path.getsize(out_path)//1024} KB")
-
-    registry_entry["lodPaths"] = lod_paths
-    registry_entry["triangleCounts"] = tri_counts
-    registry_entry["meshCount"] = len([o for o in objs if o.type == "MESH" and len(o.data.polygons) > 0])
-    registry_entry["verificationStatus"] = "verified_vertical_slice"
-
-
-def import_bp3d_obj(filename: str, target_name: str, mat):
-    path = os.path.join(BP3D_DIR, filename)
-    if not os.path.exists(path):
-        print(f"[!] Missing BP3D OBJ: {path}")
-        return None
-    before = set(bpy.data.objects)
-    bpy.ops.wm.obj_import(filepath=path, up_axis="Z", forward_axis="Y")
-    after = set(bpy.data.objects)
-    imported = [o for o in (after - before) if o.type == "MESH"]
-    if not imported:
-        return None
-    obj = imported[0]
-    obj.name = target_name
-    # BodyParts3D is in mm; Z-Anatomy is in meters. Scale 0.001 to meters.
-    obj.scale = (0.001, 0.001, 0.001)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    prepare_mesh_for_export(obj, mat, unwrap_uv=True)
-    return obj
+        print(f"  [+] {out_file}: {len(objs)} meshes, {total_tris} tris")
+    return lod_paths, tri_counts, len(objs)
 
 
 def collect_z_meshes(keywords, exclude_keywords=None, collection_names=None):
     exclude_keywords = exclude_keywords or []
-    matches = []
-    pool = []
-    if collection_names:
-        for cname in collection_names:
-            col = bpy.data.collections.get(cname)
-            if col:
-                pool.extend([o for o in col.all_objects if o.type == "MESH"])
-    else:
-        pool = [o for o in bpy.data.objects if o.type == "MESH"]
-
-    seen = set()
+    matches, pool, seen = [], [], set()
+    for cname in (collection_names or []):
+        col = bpy.data.collections.get(cname)
+        if col:
+            pool.extend([o for o in col.all_objects if o.type == "MESH"])
     for o in pool:
         if o.name in seen or len(o.data.polygons) == 0:
             continue
@@ -206,149 +135,104 @@ def collect_z_meshes(keywords, exclude_keywords=None, collection_names=None):
     return matches
 
 
-def main():
-    print("=== VedaShield AI Vertical-Slice Blender Pipeline ===")
-    bpy.ops.wm.open_mainfile(filepath=Z_ANATOMY_BLEND)
+def import_bp3d_aligned(filename: str, target_name: str, mat, offset_vec):
+    path = os.path.join(BP3D_DIR, filename)
+    before = set(bpy.data.objects)
+    bpy.ops.wm.obj_import(filepath=path, up_axis="Z", forward_axis="Y")
+    imported = [o for o in (set(bpy.data.objects) - before) if o.type == "MESH"]
+    if not imported:
+        return None
+    obj = imported[0]
+    obj.name = target_name
+    obj.scale = (0.001, 0.001, 0.001)
+    obj.location = offset_vec
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    prepare_mesh_fast(obj, mat)
+    return obj
 
+
+def main():
+    print("=== Unified Z-Anatomy Master Export ===")
+    bpy.ops.wm.open_mainfile(filepath=Z_ANATOMY_BLEND)
     registry = []
 
-    # 1. HEART (Z-Anatomy, CC-BY-SA 4.0)
-    heart_mat = ensure_material("VS_Heart_PBR", SYSTEM_PBR["heart"][:4], SYSTEM_PBR["heart"][4])
-    heart_objs = collect_z_meshes(
-        ["heart", "ventricle", "atrium", "myocardium", "pericardium", "coronary", "aortic valve", "mitral", "tricuspid", "pulmonary valve"],
-        exclude_keywords=[".j", ".g", "reference"],
-        collection_names=["5: Cardiovascular system", "8: Visceral systems"],
-    )
-    for o in heart_objs:
-        prepare_mesh_for_export(o, heart_mat, unwrap_uv=(len(o.data.polygons) < 25000))
-    heart_entry = {
-        "id": "heart",
-        "nameEn": "Heart & Cardiac Chambers",
-        "nameHi": "हृदय (दिल)",
-        "fmaId": "FMA7274",
-        "system": "cardiovascular",
-        "laterality": "midline",
-        "source": "Z-Anatomy",
-        "license": "CC-BY-SA 4.0",
-        "boundingBox": compute_world_bounds(heart_objs) if heart_objs else None,
-    }
-    export_lods("heart", heart_objs, heart_entry)
-    registry.append(heart_entry)
+    specs = [
+        ("heart", "Heart & Cardiac Chambers", "हृदय", "FMA7274", "cardiovascular", "midline",
+         ["heart", "ventricle", "atrium", "myocardium", "pericardium", "coronary", "aortic valve", "mitral", "tricuspid", "pulmonary valve"],
+         [".j", ".g", "reference"], ["5: Cardiovascular system", "8: Visceral systems"], (("lod2", 0.25), ("lod0", 1.0))),
+        ("lungs", "Lungs & Tracheobronchial Tree", "फेफड़े", "FMA7333", "respiratory", "bilateral",
+         ["lung", "lobe of", "bronch", "trachea"],
+         [".j", ".g", "artery", "vein", "lymph", "nerve", "plexus"], ["8: Visceral systems"], (("lod2", 0.28), ("lod0", 1.0))),
+        ("liver", "Liver & Gallbladder", "यकृत", "FMA7197", "digestive", "right",
+         ["liver", "hepatic lobe", "gallbladder", "cystic duct", "bile duct"],
+         [".j", ".g", "artery", "vein", "lymph", "nerve", "ligament"], ["8: Visceral systems"], (("lod2", 0.35), ("lod0", 1.0))),
+        ("stomach", "Stomach & Esophagus", "पेट (आमाशय)", "FMA7148", "digestive", "left",
+         ["stomach", "fundus of stomach", "pylor", "cardia", "esophagus", "oesophagus"],
+         [".j", ".g", "artery", "vein", "lymph", "nerve", "profile"], ["8: Visceral systems"], (("lod2", 0.35), ("lod0", 1.0))),
+        ("pancreas", "Pancreas & Duodenum", "अग्न्याशय", "FMA7198", "endocrine", "midline",
+         ["pancrea", "duodenum"],
+         [".j", ".g", "artery", "vein", "lymph", "nerve"], ["8: Visceral systems"], (("lod2", 0.35), ("lod0", 1.0))),
+        ("intestines", "Small & Large Intestines", "आंतें", "FMA7206", "digestive", "midline",
+         ["jejunum", "ileum", "colon", "cecum", "rectum", "appendix", "intestin"],
+         [".j", ".g", "artery", "vein", "lymph", "nerve"], ["8: Visceral systems"], (("lod2", 0.30), ("lod0", 1.0))),
+        ("brain", "Brain & Brainstem", "मस्तिष्क", "FMA50801", "nervous", "midline",
+         ["cerebr", "frontal lobe", "parietal lobe", "temporal lobe", "occipital lobe", "cerebell", "brainstem", "pons", "medulla", "thalam", "hippocamp", "corpus callosum"],
+         [".j", ".g", "artery", "vein", "sinus", "nerve", "ventricle of heart"], ["7: Nervous system & Sense organs"], (("lod2", 0.25), ("lod0", 1.0))),
+        ("vascular", "Cardiovascular Vessels", "रक्त वाहिकाएं", "FMA3710", "cardiovascular", "bilateral",
+         ["aorta", "vena cava", "carotid", "jugular", "subclavian", "iliac", "femoral artery", "femoral vein", "pulmonary artery", "pulmonary vein"],
+         [".j", ".g", "valve", "nerve"], ["5: Cardiovascular system"], (("lod2", 0.35),)),
+        ("skeleton", "Human Skeletal System", "कंकाल तंत्र", "FMA23881", "skeletal", "bilateral",
+         ["skull", "frontal", "parietal", "occipital", "temporal", "mandible", "maxilla",
+          "rib", "sternum", "clavicle", "scapula", "vertebra", "sacrum", "ilium", "ischium", "pubis",
+          "humerus", "radius", "ulna", "femur", "tibia", "fibula", "patella"],
+         [".j", ".g", "foramen", "fossa", "sinus", "line", "crest", "canal", "groove"], ["1: Skeletal system"], (("lod2", 0.20),)),
+    ]
 
-    # 2. LUNGS & TRACHEA (Z-Anatomy, CC-BY-SA 4.0)
-    lung_mat = ensure_material("VS_Lungs_PBR", SYSTEM_PBR["lungs"][:4], SYSTEM_PBR["lungs"][4])
-    lung_objs = collect_z_meshes(
-        ["lung", "lobe of", "bronch", "trachea"],
-        exclude_keywords=[".j", ".g", "artery", "vein", "lymph", "nerve", "plexus"],
-        collection_names=["8: Visceral systems"],
-    )
-    for o in lung_objs:
-        prepare_mesh_for_export(o, lung_mat, unwrap_uv=(len(o.data.polygons) < 25000))
-    lung_entry = {
-        "id": "lungs",
-        "nameEn": "Lungs & Tracheobronchial Tree",
-        "nameHi": "फेफड़े (फुफ्फुस)",
-        "fmaId": "FMA7333",
-        "system": "respiratory",
-        "laterality": "bilateral",
-        "source": "Z-Anatomy",
-        "license": "CC-BY-SA 4.0",
-        "boundingBox": compute_world_bounds(lung_objs) if lung_objs else None,
-    }
-    export_lods("lungs", lung_objs, lung_entry)
-    registry.append(lung_entry)
+    for sid, name_en, name_hi, fma, sys_name, lat, kws, ex_kws, cols, lods in specs:
+        rgba = SYSTEM_PBR[sid]
+        mat = ensure_material(f"VS_{sid}_PBR", rgba[:4], rgba[4])
+        objs = collect_z_meshes(kws, ex_kws, cols)
+        for o in objs:
+            prepare_mesh_fast(o, mat)
+        bounds = compute_world_bounds(objs) if objs else None
+        lod_paths, tri_counts, mcount = export_group(sid, objs, lods=lods)
+        registry.append({
+            "id": sid, "nameEn": name_en, "nameHi": name_hi, "fmaId": fma,
+            "system": sys_name, "laterality": lat, "source": "Z-Anatomy", "license": "CC-BY-SA 4.0",
+            "boundingBox": bounds, "lodPaths": lod_paths, "triangleCounts": tri_counts,
+            "meshCount": mcount, "verificationStatus": "verified_unified_z_anatomy",
+        })
 
-    # 3. LIVER & GALLBLADDER (Z-Anatomy, CC-BY-SA 4.0)
-    liver_mat = ensure_material("VS_Liver_PBR", SYSTEM_PBR["liver"][:4], SYSTEM_PBR["liver"][4])
-    liver_objs = collect_z_meshes(
-        ["liver", "hepatic lobe", "gallbladder", "cystic duct", "bile duct"],
-        exclude_keywords=[".j", ".g", "artery", "vein", "lymph", "nerve", "ligament"],
-        collection_names=["8: Visceral systems"],
-    )
-    for o in liver_objs:
-        prepare_mesh_for_export(o, liver_mat, unwrap_uv=(len(o.data.polygons) < 25000))
-    liver_entry = {
-        "id": "liver",
-        "nameEn": "Liver & Biliary Gallbladder",
-        "nameHi": "यकृत (लिवर)",
-        "fmaId": "FMA7197",
-        "system": "digestive",
-        "laterality": "right",
-        "source": "Z-Anatomy",
-        "license": "CC-BY-SA 4.0",
-        "boundingBox": compute_world_bounds(liver_objs) if liver_objs else None,
-    }
-    export_lods("liver", liver_objs, liver_entry)
-    registry.append(liver_entry)
+    # Align BodyParts3D Body & Kidneys precisely to Z-Anatomy skeleton center (Y_top ~ 1.705, Z_center ~ 0.009)
+    bp3d_offset = (0.0, 0.092, 0.064)
 
-    # 4. SKELETON (Z-Anatomy, CC-BY-SA 4.0 — major bones & ribcage)
-    bone_mat = ensure_material("VS_Skeleton_PBR", SYSTEM_PBR["skeleton"][:4], SYSTEM_PBR["skeleton"][4])
-    skel_objs = collect_z_meshes(
-        ["skull", "frontal", "parietal", "occipital", "temporal", "mandible", "maxilla",
-         "rib", "sternum", "clavicle", "scapula", "vertebra", "sacrum", "ilium", "ischium", "pubis",
-         "humerus", "radius", "ulna", "femur", "tibia", "fibula", "patella"],
-        exclude_keywords=[".j", ".g", "foramen", "fossa", "sinus", "line", "crest", "canal", "groove"],
-        collection_names=["1: Skeletal system"],
-    )
-    for o in skel_objs:
-        prepare_mesh_for_export(o, bone_mat, unwrap_uv=False)  # Preserve speed across hundreds of bones
-    skel_entry = {
-        "id": "skeleton",
-        "nameEn": "Human Skeletal System",
-        "nameHi": "कंकाल तंत्र (हड्डियाँ)",
-        "fmaId": "FMA23881",
-        "system": "skeletal",
-        "laterality": "bilateral",
-        "source": "Z-Anatomy",
-        "license": "CC-BY-SA 4.0",
-        "boundingBox": compute_world_bounds(skel_objs) if skel_objs else None,
-    }
-    export_lods("skeleton", skel_objs, skel_entry)
-    registry.append(skel_entry)
+    k_mat = ensure_material("VS_kidneys_PBR", SYSTEM_PBR["kidneys"][:4], SYSTEM_PBR["kidneys"][4])
+    kl = import_bp3d_aligned("FJ3145.obj", "Left_Kidney_FMA7205", k_mat, bp3d_offset)
+    kr = import_bp3d_aligned("FJ3147.obj", "Right_Kidney_FMA7204", k_mat, bp3d_offset)
+    k_objs = [o for o in (kl, kr) if o]
+    k_lods, k_tris, k_cnt = export_group("kidneys", k_objs, lods=(("lod2", 0.25), ("lod0", 1.0)))
+    registry.append({
+        "id": "kidneys", "nameEn": "Left & Right Kidneys", "nameHi": "गुर्दे (किडनी)", "fmaId": "FMA7204-7205",
+        "system": "urinary", "laterality": "bilateral", "source": "BodyParts3D", "license": "CC-BY-SA 2.1 JP",
+        "boundingBox": compute_world_bounds(k_objs), "lodPaths": k_lods, "triangleCounts": k_tris,
+        "meshCount": k_cnt, "verificationStatus": "verified_aligned_bp3d",
+    })
 
-    # 5. KIDNEYS (BodyParts3D FMA7205/FMA7204, CC-BY-SA 2.1 JP — commercially compatible!)
-    # Compute Z-Anatomy torso alignment reference from skeleton/liver bounds
-    kidney_mat = ensure_material("VS_Kidney_PBR", SYSTEM_PBR["kidneys"][:4], SYSTEM_PBR["kidneys"][4])
-    k_left = import_bp3d_obj("FJ3145.obj", "Left_Kidney_FMA7205", kidney_mat)
-    k_right = import_bp3d_obj("FJ3147.obj", "Right_Kidney_FMA7204", kidney_mat)
-    kidney_objs = [o for o in [k_left, k_right] if o is not None]
-    # Align BP3D origin to Z-Anatomy origin (BP3D Z=0 is feet, Z-Anatomy Z=0 is feet/ground)
-    # No Z offset needed when up_axis='Z' — verify exact alignment in assetRegistry.json
-    kidney_entry = {
-        "id": "kidneys",
-        "nameEn": "Left & Right Kidneys",
-        "nameHi": "गुर्दे (किडनी)",
-        "fmaId": "FMA7204-7205",
-        "system": "urinary",
-        "laterality": "bilateral",
-        "source": "BodyParts3D",
-        "license": "CC-BY-SA 2.1 JP",
-        "boundingBox": compute_world_bounds(kidney_objs) if kidney_objs else None,
-    }
-    export_lods("kidneys", kidney_objs, kidney_entry)
-    registry.append(kidney_entry)
-
-    # 6. EXTERNAL BODY SHELL (BodyParts3D FMA7163, CC-BY-SA 2.1 JP)
-    body_mat = ensure_material("VS_BodyShell_PBR", SYSTEM_PBR["body"][:4], SYSTEM_PBR["body"][4])
-    body_obj = import_bp3d_obj("FJ2810.obj", "External_Body_FMA7163", body_mat)
-    body_objs = [body_obj] if body_obj is not None else []
-    body_entry = {
-        "id": "body",
-        "nameEn": "External Body Integument",
-        "nameHi": "बाहरी शरीर (त्वचा)",
-        "fmaId": "FMA7163",
-        "system": "integumentary",
-        "laterality": "midline",
-        "source": "BodyParts3D",
-        "license": "CC-BY-SA 2.1 JP",
-        "boundingBox": compute_world_bounds(body_objs) if body_objs else None,
-    }
-    export_lods("body", body_objs, body_entry)
-    registry.append(body_entry)
+    b_mat = ensure_material("VS_body_PBR", SYSTEM_PBR["body"][:4], SYSTEM_PBR["body"][4])
+    b_obj = import_bp3d_aligned("FJ2810.obj", "External_Body_FMA7163", b_mat, bp3d_offset)
+    b_objs = [b_obj] if b_obj else []
+    b_lods, b_tris, b_cnt = export_group("body", b_objs, lods=(("lod2", 0.18),))
+    registry.append({
+        "id": "body", "nameEn": "External Body Integument", "nameHi": "बाहरी शरीर", "fmaId": "FMA7163",
+        "system": "integumentary", "laterality": "midline", "source": "BodyParts3D", "license": "CC-BY-SA 2.1 JP",
+        "boundingBox": compute_world_bounds(b_objs), "lodPaths": b_lods, "triangleCounts": b_tris,
+        "meshCount": b_cnt, "verificationStatus": "verified_aligned_bp3d",
+    })
 
     with open(REGISTRY_PATH, "w", encoding="utf-8") as f:
-        json.dump({"version": "1.0.0-vertical-slice", "assets": registry}, f, indent=2)
-    print(f"=== Asset Registry written to {REGISTRY_PATH} ({len(registry)} systems) ===")
+        json.dump({"version": "2.0.0-unified-atlas", "assets": registry}, f, indent=2)
+    print(f"=== Unified Registry Written ({len(registry)} systems) ===")
 
 
 if __name__ == "__main__":

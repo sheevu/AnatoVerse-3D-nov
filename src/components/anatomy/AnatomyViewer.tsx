@@ -9,7 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 (THREE.BufferGeometry.prototype as any).disposeBoundsTree = disposeBoundsTree;
 (THREE.Mesh.prototype as any).raycast = acceleratedRaycast;
 
-const VERTICAL_SLICE_ATLAS = new Set(['heart', 'lungs', 'liver', 'kidneys']);
+const VERTICAL_SLICE_ATLAS = new Set(['heart', 'lungs', 'liver', 'stomach', 'pancreas', 'intestines', 'brain', 'kidneys']);
 const extendMeshoptLoader = (loader: any) => {
   if (loader && typeof loader.setMeshoptDecoder === 'function') {
     loader.setMeshoptDecoder(MeshoptDecoder);
@@ -987,7 +987,7 @@ function VascularSystem({
   animationBloodFlow?: boolean;
   clippingPlane?: THREE.Plane | null;
 }) {
-  const { scene } = useGLTF('/models/vascular.glb');
+  const { scene } = useGLTF('/models/atlas/vascular_lod2.glb', false, false, extendMeshoptLoader);
   const matRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
   const clonedScene = useMemo(() => {
@@ -2077,9 +2077,8 @@ export function AnatomyViewer({
   // Smooth camera position with angle presets (auto-calibrated for narrow mobile vs desktop)
   const { targetPos, targetLookAt } = useMemo(() => {
     const isNarrowMobile = isMobile && typeof window !== 'undefined' && window.innerWidth < 450;
-    // If mobile peek sheet is open, offset target upward to frame organ squarely above the bottom sheet
-    const mobileYOffset = isMobile && mobileSheetSnap === 'peek' ? 0.38 : (isMobile ? 0.12 : 0);
-    const zoomDist = isNarrowMobile ? 5.1 : (isMobile ? 4.4 : 3.2);
+    const mobileYOffset = isMobile && mobileSheetSnap === 'peek' ? 0.25 : (isMobile ? 0.08 : 0);
+    const zoomDist = isNarrowMobile ? 3.5 : (isMobile ? 3.1 : 2.35);
 
     if (currentOrgan && ORGANS[currentOrgan]) {
       const meta = ORGANS[currentOrgan];
@@ -2092,32 +2091,32 @@ export function AnatomyViewer({
     }
     if (cameraAngle === 'back') {
       return {
-        targetPos: new THREE.Vector3(0, (isMobile ? 1.15 : 1.25) + mobileYOffset, -zoomDist),
-        targetLookAt: new THREE.Vector3(0, (isMobile ? 1.05 : 1.15) + mobileYOffset, 0),
+        targetPos: new THREE.Vector3(0, 0.92 + mobileYOffset, -zoomDist),
+        targetLookAt: new THREE.Vector3(0, 0.90 + mobileYOffset, 0),
       };
     }
     if (cameraAngle === 'left') {
       return {
-        targetPos: new THREE.Vector3(-zoomDist, (isMobile ? 1.15 : 1.25) + mobileYOffset, 0),
-        targetLookAt: new THREE.Vector3(0, (isMobile ? 1.05 : 1.15) + mobileYOffset, 0),
+        targetPos: new THREE.Vector3(-zoomDist, 0.92 + mobileYOffset, 0),
+        targetLookAt: new THREE.Vector3(0, 0.90 + mobileYOffset, 0),
       };
     }
     if (cameraAngle === 'right') {
       return {
-        targetPos: new THREE.Vector3(zoomDist, (isMobile ? 1.15 : 1.25) + mobileYOffset, 0),
-        targetLookAt: new THREE.Vector3(0, (isMobile ? 1.05 : 1.15) + mobileYOffset, 0),
+        targetPos: new THREE.Vector3(zoomDist, 0.92 + mobileYOffset, 0),
+        targetLookAt: new THREE.Vector3(0, 0.90 + mobileYOffset, 0),
       };
     }
     if (cameraAngle === 'top') {
       return {
-        targetPos: new THREE.Vector3(0, (isNarrowMobile ? 5.4 : isMobile ? 4.8 : 4.0) + mobileYOffset, 0.4),
-        targetLookAt: new THREE.Vector3(0, (isMobile ? 1.05 : 1.15) + mobileYOffset, 0),
+        targetPos: new THREE.Vector3(0, (isNarrowMobile ? 3.8 : 3.2) + mobileYOffset, 0.35),
+        targetLookAt: new THREE.Vector3(0, 0.90 + mobileYOffset, 0),
       };
     }
-    // Default Front full body frame - auto-scaled for mobile viewports
+    // Default Front full body frame - calibrated to unified 1.70m Z-Anatomy figure
     return {
-      targetPos: new THREE.Vector3(0, (isMobile ? 1.05 : 1.25) + mobileYOffset, zoomDist),
-      targetLookAt: new THREE.Vector3(0, (isMobile ? 1.00 : 1.15) + mobileYOffset, 0),
+      targetPos: new THREE.Vector3(0, 0.92 + mobileYOffset, zoomDist),
+      targetLookAt: new THREE.Vector3(0, 0.90 + mobileYOffset, 0),
     };
   }, [currentOrgan, cameraAngle, isMobile, mobileSheetSnap]);
 
@@ -2906,15 +2905,6 @@ export function AnatomyViewer({
             />
           </div>
 
-          {/* Corner HUD Bounding Brackets from Reference Matrix (CAM 04 / INSPECTED) */}
-          <div className="absolute top-12 left-4 z-10 pointer-events-none font-mono text-[10px] tracking-widest text-cyan-400/80 border border-cyan-800/40 px-2.5 py-0.5 rounded bg-slate-950/70 backdrop-blur-sm flex items-center gap-1.5 shadow-md">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span>CAM 04 · INSPECTED</span>
-          </div>
-          <div className="absolute bottom-16 right-4 z-10 pointer-events-none font-mono text-[10px] tracking-widest text-cyan-400/80 border border-cyan-800/40 px-2.5 py-0.5 rounded bg-slate-950/70 backdrop-blur-sm hidden sm:flex items-center gap-1.5 shadow-md">
-            <span>VOLUMETRIC ATLAS 2026</span>
-          </div>
-
           {/* Vertical Stereotactic Ruler Ticks (from reference HBE-BRAIN-2.1 / HBE-KIDNEY-6.2) */}
           <div className="absolute top-24 bottom-24 left-3 z-10 pointer-events-none hidden sm:flex flex-col justify-between text-[8px] font-mono text-cyan-500/50 select-none">
             {['260mm', '220mm', '180mm', '140mm', '100mm', '60mm', '20mm', '0mm'].map((tick) => (
@@ -3083,8 +3073,8 @@ export function AnatomyViewer({
               dpr={[1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.75)]}
               performance={{ min: 0.5 }}
               camera={{
-                position: [0, (isMobile ? 1.05 : 1.25) + (isMobile && mobileSheetSnap === 'peek' ? 0.35 : 0), typeof window !== 'undefined' && window.innerWidth < 450 ? 5.1 : isMobile ? 4.4 : 3.2],
-                fov: typeof window !== 'undefined' && window.innerWidth < 450 ? 54 : isMobile ? 50 : 45,
+                position: [0, 0.92 + (isMobile && mobileSheetSnap === 'peek' ? 0.25 : 0), typeof window !== 'undefined' && window.innerWidth < 450 ? 3.5 : isMobile ? 3.1 : 2.35],
+                fov: typeof window !== 'undefined' && window.innerWidth < 450 ? 52 : isMobile ? 48 : 44,
               }}
               gl={{
                 antialias: true,
@@ -3131,35 +3121,37 @@ export function AnatomyViewer({
             </button>
           )}
 
-          {/* HBE-Style Glowing Body System Selector Pills */}
-          <div className="absolute bottom-[120px] lg:bottom-[68px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 backdrop-blur-xl border border-cyan-500/25 shadow-xl pointer-events-auto max-w-[94vw] overflow-x-auto">
-            {(
-              [
-                { id: 'all', label: 'FULL BODY' },
-                { id: 'skeletal', label: 'SKELETAL' },
-                { id: 'cardiovascular', label: 'CIRCULATORY' },
-                { id: 'digestive', label: 'DIGESTIVE' },
-                { id: 'respiratory', label: 'RESPIRATORY' },
-                { id: 'nervous', label: 'NERVOUS' },
-                { id: 'urinary', label: 'URINARY' },
-              ] as const
-            ).map((sys) => (
-              <button
-                key={sys.id}
-                onClick={() => handleToggleSystem(sys.id)}
-                className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all shrink-0 ${
-                  activeSystemFilter === sys.id
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent'
-                }`}
-              >
-                {sys.label}
-              </button>
-            ))}
-          </div>
+          {/* Unified Bottom Controls Stack (Zero Overlap on Desktop & Mobile) */}
+          <div className="absolute bottom-16 lg:bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[94vw] pointer-events-none">
+            {/* HBE-Style Glowing Body System Selector Pills */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-slate-950/85 backdrop-blur-xl border border-cyan-500/25 shadow-xl pointer-events-auto max-w-full overflow-x-auto">
+              {(
+                [
+                  { id: 'all', label: 'FULL BODY' },
+                  { id: 'skeletal', label: 'SKELETAL' },
+                  { id: 'cardiovascular', label: 'CIRCULATORY' },
+                  { id: 'digestive', label: 'DIGESTIVE' },
+                  { id: 'respiratory', label: 'RESPIRATORY' },
+                  { id: 'nervous', label: 'NERVOUS' },
+                  { id: 'urinary', label: 'URINARY' },
+                ] as const
+              ).map((sys) => (
+                <button
+                  key={sys.id}
+                  onClick={() => handleToggleSystem(sys.id)}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all shrink-0 ${
+                    activeSystemFilter === sys.id
+                      ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent'
+                  }`}
+                >
+                  {sys.label}
+                </button>
+              ))}
+            </div>
 
-          {/* Apple Vision Pro Floating Thumb Action Island */}
-          <div className="absolute bottom-16 lg:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-white/10 shadow-2xl pointer-events-auto max-w-[94vw] overflow-x-auto">
+            {/* Apple Vision Pro Floating Thumb Action Island */}
+            <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-white/10 shadow-2xl pointer-events-auto max-w-full overflow-x-auto">
             {/* Continuous X-Ray Toggle / Popover */}
             <button
               onClick={() => setShowXraySliderPopup(!showXraySliderPopup)}
@@ -3253,6 +3245,7 @@ export function AnatomyViewer({
                 <Maximize className="w-3.5 h-3.5 text-purple-300" />
               )}
             </button>
+            </div>
           </div>
 
           {/* Floating Continuous X-Ray Slider Popup */}
@@ -3915,12 +3908,8 @@ export function AnatomyViewer({
 
 useGLTF.preload('/models/atlas/body_lod2.glb', false, false, extendMeshoptLoader);
 useGLTF.preload('/models/atlas/skeleton_lod2.glb', false, false, extendMeshoptLoader);
-useGLTF.preload('/models/vascular.glb');
+useGLTF.preload('/models/atlas/vascular_lod2.glb', false, false, extendMeshoptLoader);
 ALL_ORGAN_KEYS.forEach((k) => {
-  if (VERTICAL_SLICE_ATLAS.has(k)) {
-    useGLTF.preload(`/models/atlas/${k}_lod2.glb`, false, false, extendMeshoptLoader);
-  } else {
-    useGLTF.preload(`/models/${k}.glb`);
-  }
+  useGLTF.preload(`/models/atlas/${k}_lod2.glb`, false, false, extendMeshoptLoader);
 });
 
