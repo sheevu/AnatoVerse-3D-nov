@@ -70,6 +70,8 @@ import {
   EyeOff,
   Award,
   Ruler,
+  Ghost,
+  Undo2,
 } from 'lucide-react';
 import { ANATOMICAL_STRUCTURES } from '../../data/anatomyNomenclature';
 import { DeepAnatomyModal } from './DeepAnatomyModal';
@@ -228,129 +230,22 @@ function MedicalOrganCallout({
     }
   });
 
-  const accentColor = status === 'high' ? '#ef4444' : status === 'low' ? '#f59e0b' : '#38bdf8';
+  const accentColor = status === 'high' ? '#ef4444' : status === 'low' ? '#f59e0b' : '#e89600';
 
   return (
     <group>
-      {/* 1. Sleek Glowing Leader Line */}
-      <mesh position={lineMid} quaternion={orientation}>
-        <cylinderGeometry args={[0.005, 0.005, lineLen * 0.90, 12]} />
-        <meshStandardMaterial
-          color={accentColor}
-          emissive={accentColor}
-          emissiveIntensity={1.2}
-          roughness={0.2}
-          transparent
-          opacity={0.88}
-        />
-      </mesh>
-
-      {/* 2. Sleek Tapered Arrowhead Cone pointing into organ */}
-      <mesh
-        position={[
-          organPos.x - (organPos.x - badgePos.x) * 0.05,
-          organPos.y - (organPos.y - badgePos.y) * 0.05,
-          organPos.z - (organPos.z - badgePos.z) * 0.05,
-        ]}
-        quaternion={orientation}
-      >
-        <coneGeometry args={[0.022, 0.065, 16]} />
-        <meshStandardMaterial
-          color={accentColor}
-          emissive={accentColor}
-          emissiveIntensity={1.6}
-          roughness={0.1}
-        />
-      </mesh>
-
-      {/* 3. Pulsing Radar Target Beacon on Organ Surface */}
+      {/* Discrete Surface Pin Marker (Clean unobstructed studio view) */}
       <group ref={targetBeaconRef} position={organPos}>
         <mesh>
-          <sphereGeometry args={[0.024, 16, 16]} />
+          <sphereGeometry args={[0.005, 12, 12]} />
           <meshStandardMaterial
             color={accentColor}
             emissive={accentColor}
-            emissiveIntensity={1.8}
-            roughness={0.1}
+            emissiveIntensity={1.0}
+            roughness={0.15}
           />
         </mesh>
-        <mesh rotation={[Math.PI * 0.5, 0, 0]}>
-          <ringGeometry args={[0.036, 0.046, 24]} />
-          <meshBasicMaterial color={accentColor} side={THREE.DoubleSide} transparent opacity={0.85} />
-        </mesh>
-        <mesh rotation={[Math.PI * 0.5, 0, 0]}>
-          <ringGeometry args={[0.058, 0.064, 24]} />
-          <meshBasicMaterial color={accentColor} side={THREE.DoubleSide} transparent opacity={0.4} />
-        </mesh>
       </group>
-
-      {/* 4. Elegant Interactive Callout Card Badge at start point */}
-      <Html
-        position={[badgePos.x, badgePos.y, badgePos.z]}
-        center
-        style={{ pointerEvents: 'auto' }}
-      >
-        <div className="bg-slate-950/95 backdrop-blur-xl border border-sky-400/70 p-2.5 rounded-xl shadow-2xl max-w-[200px] text-white animate-in fade-in zoom-in-95 duration-200 ring-1 ring-sky-500/20 select-none pointer-events-auto">
-          <div className="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-800">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span
-                className="w-2.5 h-2.5 rounded-full shadow-sm animate-pulse shrink-0"
-                style={{ backgroundColor: meta.color }}
-              />
-              <span className="font-bold text-xs text-white tracking-tight truncate">
-                {lang === 'hi' ? meta.nameHi : meta.nameEn}
-              </span>
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onUnzoom();
-              }}
-              title="Close Callout"
-              className="text-slate-400 hover:text-white p-0.5 rounded hover:bg-slate-800 transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-            </button>
-          </div>
-
-          {/* Finding Alert or Healthy Tag */}
-          <div className="mt-1.5 flex items-center justify-between text-[10px]">
-            {status ? (
-              <span
-                className={`font-bold uppercase px-1.5 py-0.5 rounded-full flex items-center gap-1 ${
-                  status === 'high'
-                    ? 'bg-red-950 text-red-300 border border-red-700/60'
-                    : 'bg-amber-950 text-amber-300 border border-amber-700/60'
-                }`}
-              >
-                <AlertCircle className="w-2.5 h-2.5" />
-                <span>{status === 'high' ? 'High / Elevated' : 'Low / Subnormal'}</span>
-              </span>
-            ) : (
-              <span className="font-medium text-emerald-400 bg-emerald-950/70 px-1.5 py-0.5 rounded-full border border-emerald-800/50 flex items-center gap-1">
-                <CheckCircle2 className="w-2.5 h-2.5" />
-                <span>Normal Limits</span>
-              </span>
-            )}
-
-            <span className="text-[9px] text-slate-400 font-mono">
-              {meta.fmaId}
-            </span>
-          </div>
-
-          {/* Direct Unzoom Button inside Callout */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onUnzoom();
-            }}
-            className="mt-2 w-full py-1 px-2.5 rounded-lg bg-slate-800/90 hover:bg-emerald-900/60 border border-slate-700 hover:border-emerald-500/60 text-slate-200 hover:text-emerald-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow group"
-          >
-            <RotateCcw className="w-2.5 h-2.5 text-slate-400 group-hover:text-emerald-400 group-hover:-rotate-90 transition-transform" />
-            <span>{lang === 'hi' ? 'अनज़ूम करें' : 'Unzoom / Reset'}</span>
-          </button>
-        </div>
-      </Html>
     </group>
   );
 }
@@ -364,6 +259,7 @@ function WebGLOrganMarker({
   isSelected,
   lang,
   onSelect,
+  visible = true,
 }: {
   organKey: OrganKey;
   status?: 'high' | 'low' | 'within';
@@ -371,6 +267,7 @@ function WebGLOrganMarker({
   isSelected: boolean;
   lang: string;
   onSelect: (k: OrganKey) => void;
+  visible?: boolean;
 }) {
   const meta = ORGANS[organKey];
   const pos = meta.position;
@@ -386,52 +283,59 @@ function WebGLOrganMarker({
   });
 
   const pinColor = useMemo(() => {
-    if (isSelected) return '#10b981';
+    if (isSelected) return '#e89600';
     if (status === 'high') return '#ef4444';
     if (status === 'low') return '#f59e0b';
-    if (isHovered || localHover) return '#38bdf8';
+    if (isHovered || localHover) return '#fbbf24';
     return meta.color;
   }, [isSelected, status, isHovered, localHover, meta.color]);
 
-  const showLabel = isSelected || isHovered || localHover || status === 'high' || status === 'low';
+  const showLabel = visible && (isSelected || isHovered || localHover || status === 'high' || status === 'low');
 
   return (
     <group
       ref={pinRef}
+      visible={visible}
       position={[pos[0], pos[1], pos[2] + 0.14]}
       onClick={(e) => {
+        if (!visible) return;
         e.stopPropagation();
         onSelect(organKey);
       }}
       onPointerOver={(e) => {
+        if (!visible) return;
         e.stopPropagation();
         setLocalHover(true);
       }}
       onPointerOut={() => setLocalHover(false)}
     >
-      {/* 3D Glowing Beacon Sphere */}
+      {/* 3D Anatomical Pinhead Sphere */}
       <mesh>
-        <sphereGeometry args={[0.022, 16, 16]} />
+        <sphereGeometry args={[0.008, 12, 12]} />
         <meshStandardMaterial
           color={pinColor}
           emissive={pinColor}
-          emissiveIntensity={isSelected ? 1.6 : status ? 1.4 : 0.8}
+          emissiveIntensity={isSelected ? 1.2 : status ? 1.0 : 0.6}
           roughness={0.2}
         />
       </mesh>
-      {/* 3D Radar Pulse Ring */}
+      {/* Discrete Pin Ring */}
       <mesh rotation={[Math.PI * 0.5, 0, 0]}>
-        <ringGeometry args={[0.028, 0.038, 24]} />
-        <meshBasicMaterial color={pinColor} side={THREE.DoubleSide} transparent opacity={0.8} />
+        <ringGeometry args={[0.011, 0.015, 24]} />
+        <meshBasicMaterial color={pinColor} side={THREE.DoubleSide} transparent opacity={0.75} />
       </mesh>
 
-      {/* Sleek, Non-Scaling Micro-Badge: Only shown on hover/selection/abnormal status */}
-      {showLabel && (
-        <Html
-          position={[0, 0.045, 0]}
-          center
-          style={{ pointerEvents: 'auto' }}
-        >
+      {/* Kept mounted to avoid React 18+ synchronous R3F createRoot unmount race conditions */}
+      <Html
+        position={[0, 0.045, 0]}
+        center
+        style={{
+          pointerEvents: showLabel ? 'auto' : 'none',
+          opacity: showLabel ? 1 : 0,
+          visibility: showLabel ? 'visible' : 'hidden',
+          transition: 'opacity 120ms ease',
+        }}
+      >
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -474,7 +378,6 @@ function WebGLOrganMarker({
             )}
           </button>
         </Html>
-      )}
     </group>
   );
 }
@@ -575,23 +478,24 @@ function OrganModel({
     return { clonedScene: clone, materials: mats };
   }, [scene, organKey, organMeta.color, clippingPlane]);
 
-  // Color calculation
+  // Anatomy 3D Atlas color calculation: Amber-Gold (#e89600) selection + warm amber/crimson report alerts
   const targetColor = useMemo(() => {
+    if (isSelected) return new THREE.Color('#e89600');
     if (isHighlighted) {
       return severity === 'high' ? new THREE.Color('#ef4444') : new THREE.Color('#f59e0b');
     }
-    if (isSelected) return new THREE.Color('#10b981');
-    if (hovered) return new THREE.Color('#38bdf8');
+    if (hovered) return new THREE.Color('#fbbf24');
     return new THREE.Color(organMeta.color);
   }, [isHighlighted, severity, isSelected, hovered, organMeta.color]);
 
   const targetEmissive = useMemo(() => {
-    if (isHighlighted || isSelected) return targetColor;
-    if (hovered) return new THREE.Color('#0284c7');
+    if (isSelected) return new THREE.Color('#b45309');
+    if (isHighlighted) return targetColor;
+    if (hovered) return new THREE.Color('#92400e');
     return new THREE.Color('#000000');
   }, [isHighlighted, isSelected, hovered, targetColor]);
 
-  const targetEmissiveIntensity = isHighlighted ? 0.75 : isSelected ? 0.55 : hovered ? 0.35 : 0.05;
+  const targetEmissiveIntensity = isSelected ? 0.42 : isHighlighted ? 0.55 : hovered ? 0.25 : 0.03;
 
   // In-place material uniform update (Ultra-fast O(1) WebGL call, zero normal recalculation)
   useEffect(() => {
@@ -1078,6 +982,8 @@ function SceneContent({
   measurePoints = [],
   onMeasurePoint,
   onClearMeasure,
+  hiddenOrgans = [],
+  ghostMode = false,
 }: {
   activeOrgan: OrganKey | null;
   hoveredOrgan: OrganKey | null;
@@ -1094,6 +1000,8 @@ function SceneContent({
   measurePoints?: MeasurementPoint[];
   onMeasurePoint?: (pt: [number, number, number]) => void;
   onClearMeasure?: () => void;
+  hiddenOrgans?: OrganKey[];
+  ghostMode?: boolean;
 }) {
   // Dynamic 3-Axis Anatomical Cross-Section Plane
   const clippingPlane = useMemo(() => {
@@ -1112,27 +1020,23 @@ function SceneContent({
 
   return (
     <>
-      {/* Studio Clinical Lighting Rig (Soft Key + Dual Cyan Rim Lights) */}
-      <ambientLight intensity={0.9} color="#e0f2fe" />
-      <directionalLight position={[3, 6, 4]} intensity={1.6} color="#ffffff" castShadow />
-      {/* Cyan Lateral Rim Light (Fresnel Contour) */}
-      <directionalLight position={[-4, 2, -2]} intensity={2.4} color="#00e5ff" />
-      <directionalLight position={[4, 2, -2]} intensity={2.4} color="#00e5ff" />
-      {/* Backlight Key */}
-      <directionalLight position={[0, -2, -4]} intensity={0.7} color="#38bdf8" />
+      {/* Anatomy 3D Atlas Pure #000000 Black Studio Viewport & 3-Point Medical Lighting */}
+      <color attach="background" args={['#000000']} />
+      <ambientLight intensity={0.65} color="#f8fafc" />
+      <hemisphereLight args={['#ffffff', '#1e293b', 0.55]} />
+      <directionalLight position={[2.5, 4.5, 4]} intensity={1.85} color="#fff7ed" castShadow />
+      <directionalLight position={[-3.5, 2.0, 3]} intensity={0.85} color="#e2e8f0" />
+      <directionalLight position={[0, 3.0, -4.0]} intensity={1.1} color="#cbd5e1" />
 
-      {/* Pathology Alert Focal Spot */}
+      {/* Warm Amber Selection / Alert Focal Light */}
       {activeOrgan && (
         <pointLight
           position={ORGANS[activeOrgan] ? ORGANS[activeOrgan].position : [0, 1.2, 0.5]}
-          intensity={highlightedOrgans.has(activeOrgan) ? 3.8 : 1.4}
-          color={highlightedOrgans.has(activeOrgan) ? '#ff9100' : '#00e5ff'}
-          distance={1.4}
+          intensity={highlightedOrgans.has(activeOrgan) ? 2.8 : 1.6}
+          color={highlightedOrgans.has(activeOrgan) ? '#ef4444' : '#f59e0b'}
+          distance={1.3}
         />
       )}
-
-      {/* High-Tech Medical Pedestal & Ground Stage */}
-      <MedicalPedestalStage />
 
       {/* Dynamic Slicing Guide Laser Plane */}
       {layers.clippingPlane && (
@@ -1154,6 +1058,17 @@ function SceneContent({
             : [0, 1.25, 0.42]
         }
       />
+
+      {/* Layer 1: Body Skin Shell (Restored!) */}
+      {layers.skin && !isolateMode && (
+        <Suspense fallback={null}>
+          <BodyShell
+            mode={layers.skinMode}
+            opacity={ghostMode ? 0.08 : activeOrgan ? Math.min(layers.skinOpacity, 0.08) : layers.skinOpacity}
+            clippingPlane={clippingPlane}
+          />
+        </Suspense>
+      )}
 
       {/* Layer 2: Authentic Muscular System (Z-Anatomy Meshes) */}
       {layers.muscular && !isolateMode && (
@@ -1227,17 +1142,20 @@ function SceneContent({
         </Suspense>
       )}
 
-      {/* Layer 9: Visceral Internal Organs */}
+      {/* Layer 9: Visceral Internal Organs (Supports Hide/Undo/Transparency/Isolate!) */}
       {layers.organs && (
         <Suspense fallback={null}>
-          {ALL_ORGAN_KEYS.map((k) => (
+          {ALL_ORGAN_KEYS.filter((k) => !hiddenOrgans.includes(k)).map((k) => (
             <OrganModel
               key={k}
               organKey={k}
               isSelected={activeOrgan === k}
               isHighlighted={highlightedOrgans.has(k)}
               severity={highlightedOrgans.get(k)}
-              isDimmed={Boolean(isolateMode && activeOrgan && activeOrgan !== k)}
+              isDimmed={Boolean(
+                (isolateMode && activeOrgan && activeOrgan !== k) ||
+                  (ghostMode && (!activeOrgan || activeOrgan !== k))
+              )}
               explodedRatio={layers.explodedRatio || 0}
               clippingPlane={clippingPlane}
               onSelect={onSelectOrgan}
@@ -1247,7 +1165,7 @@ function SceneContent({
         </Suspense>
       )}
 
-      {/* Sleek Medical Leader Callout & Arrow */}
+      {/* Subtle surface indicator on active organ instead of stray leader sticks */}
       {layers.showArrows && activeOrgan && (
         <MedicalOrganCallout
           organKey={activeOrgan}
@@ -1264,41 +1182,38 @@ function SceneContent({
         onClear={() => onClearMeasure?.()}
       />
 
-      {/* Radial Risk Hotspot Rings for Abnormal Organs (matching clinical HUD) */}
-      {ALL_ORGAN_KEYS.filter((k) => highlightedOrgans.has(k)).map((k) => {
+      {/* Discrete Risk Hotspot Rings for Abnormal Organs in Overview (hidden when inspecting an organ up close) */}
+      {!activeOrgan && ALL_ORGAN_KEYS.filter((k) => highlightedOrgans.has(k) && !hiddenOrgans.includes(k)).map((k) => {
         const pos = ORGANS[k].position;
         const sev = highlightedOrgans.get(k);
         const ringColor = sev === 'high' ? '#ef4444' : '#f59e0b';
         return (
           <group key={`hotspot-${k}`} position={[pos[0], pos[1], pos[2] + 0.12]}>
             <mesh>
-              <ringGeometry args={[0.06, 0.075, 32]} />
-              <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} transparent opacity={0.85} />
+              <ringGeometry args={[0.016, 0.022, 24]} />
+              <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} transparent opacity={0.65} />
             </mesh>
             <mesh>
-              <ringGeometry args={[0.095, 0.105, 32]} />
-              <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} transparent opacity={0.45} />
+              <ringGeometry args={[0.027, 0.031, 24]} />
+              <meshBasicMaterial color={ringColor} side={THREE.DoubleSide} transparent opacity={0.35} />
             </mesh>
           </group>
         );
       })}
 
-      {/* Interactive Organ Name Badges & Pins for Full Body Mode */}
-      {layers.showLabels && !isolateMode && (
-        <>
-          {ALL_ORGAN_KEYS.map((k) => (
-            <WebGLOrganMarker
-              key={`marker-${k}`}
-              organKey={k}
-              status={highlightedOrgans.get(k)}
-              isHovered={hoveredOrgan === k}
-              isSelected={activeOrgan === k}
-              lang={lang}
-              onSelect={onSelectOrgan}
-            />
-          ))}
-        </>
-      )}
+      {/* Interactive Organ Name Badges & Pins (Overview only so zoomed organ view stays completely unobstructed) */}
+      {ALL_ORGAN_KEYS.map((k) => (
+        <WebGLOrganMarker
+          key={`marker-${k}`}
+          organKey={k}
+          status={highlightedOrgans.get(k)}
+          isHovered={hoveredOrgan === k}
+          isSelected={activeOrgan === k}
+          lang={lang}
+          onSelect={onSelectOrgan}
+          visible={!activeOrgan && layers.showLabels && !isolateMode && !hiddenOrgans.includes(k)}
+        />
+      ))}
     </>
   );
 }
@@ -1433,6 +1348,8 @@ export function AnatomyViewer({
   const [hoveredOrgan, setHoveredOrgan] = useState<OrganKey | null>(null);
   const [isInteracting, setIsInteracting] = useState(false);
   const [isolateMode, setIsolateMode] = useState(false);
+  const [hiddenOrgans, setHiddenOrgans] = useState<OrganKey[]>([]);
+  const [ghostMode, setGhostMode] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [organSearchQuery, setOrganSearchQuery] = useState('');
@@ -1595,9 +1512,6 @@ export function AnatomyViewer({
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate?.([15]);
     }
-    if (key && isMobile && mobileSheetSnap === 'collapsed') {
-      setMobileSheetSnap('peek');
-    }
     if (onSelectOrgan) onSelectOrgan(key);
     if (onSelectFinding) {
       if (key && reportRows.length > 0) {
@@ -1608,6 +1522,31 @@ export function AnatomyViewer({
       }
     }
   }, [soundEnabled, onSelectOrgan, onSelectFinding, reportRows, isMobile, mobileSheetSnap]);
+
+  const handleHideOrgan = useCallback(() => {
+    if (!currentOrgan) return;
+    setHiddenOrgans((prev) => (prev.includes(currentOrgan) ? prev : [...prev, currentOrgan]));
+    setIsolateMode(false);
+    handleSelectOrgan(null);
+  }, [currentOrgan, handleSelectOrgan]);
+
+  const handleUndoHide = useCallback(() => {
+    setHiddenOrgans((prev) => prev.slice(0, -1));
+  }, []);
+
+  const handleResetAtlas = useCallback(() => {
+    setHiddenOrgans([]);
+    setGhostMode(false);
+    setIsolateMode(false);
+    setHoveredOrgan(null);
+    setCameraAngle('front');
+    setLayers((prev) => ({
+      ...prev,
+      clippingPlane: false,
+      explodedRatio: 0,
+    }));
+    handleSelectOrgan(null);
+  }, [handleSelectOrgan]);
 
   // Continuous X-Ray slider: smooth transition from skin -> muscle -> skeleton -> viscera
   const handleXrayChange = (val: number) => {
@@ -1927,26 +1866,26 @@ export function AnatomyViewer({
   }, [currentOrgan]);
 
   return (
-    <div className="relative flex flex-col h-full w-full rounded-3xl overflow-hidden border border-emerald-900/20 bg-slate-950 text-white shadow-2xl">
+    <div className="relative flex flex-col h-full w-full rounded-3xl overflow-hidden border border-neutral-800/80 bg-black text-white shadow-2xl">
       {/* Top Header & Clean Streamlined Primary Controls */}
       {!isImmersiveMode && (
-        <div className="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md z-20">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <h3 className="font-black text-sm tracking-tight text-white flex items-center gap-2">
-                <span>{t('anatomy.title')}</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/50">
+        <div className="px-2.5 py-2 sm:p-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800/90 bg-[#0b0b0c]/95 backdrop-blur-md z-20">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <h3 className="font-black text-xs sm:text-sm tracking-tight text-white flex items-center gap-2 truncate">
+                <span className="truncate">{t('anatomy.title')}</span>
+                <span className="hidden md:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/50 shrink-0">
                   BodyParts3D & Z-Anatomy
                 </span>
               </h3>
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="hidden sm:block text-[11px] text-slate-400 mt-0.5 truncate">
               {currentOrgan
                 ? `${lang === 'hi' ? activeOrganMeta?.nameHi : activeOrganMeta?.nameEn} (${activeOrganMeta?.fmaId})`
                 : scannedReportTitle
                 ? `Mapped: ${scannedReportTitle} · ${highRiskOrgans.length} Critical Risks`
-                : 'Interactive 3D Body Anatomy · Click any organ to zoom & inspect'}
+                : 'Interactive 3D Body Anatomy · Click any organ to inspect'}
             </p>
           </div>
 
@@ -1992,14 +1931,11 @@ export function AnatomyViewer({
 
             {/* Reset View Button */}
             <button
-              onClick={() => {
-                handleSelectOrgan(null);
-                setCameraAngle('front');
-              }}
-              className="px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition-all shrink-0"
-              title="Reset to Full Body Overview"
+              onClick={handleResetAtlas}
+              className="px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 bg-neutral-900 border border-neutral-700 text-neutral-200 hover:text-white hover:border-[#E89600]/60 transition-all shrink-0"
+              title="Reset to Full Body Overview & Restore Hidden Organs"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#E89600]" />
               <span className="hidden sm:inline">Reset</span>
             </button>
 
@@ -2482,20 +2418,21 @@ export function AnatomyViewer({
 
       {/* Critical & High Risk Health Alerts Banner */}
       {!isImmersiveMode && highRiskOrgans.length > 0 && (
-        <div className="bg-gradient-to-r from-red-950/95 via-slate-900/95 to-amber-950/95 border-b border-red-500/50 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 z-10 shadow-lg animate-in fade-in">
-          <div className="flex items-center gap-2 text-xs font-black text-red-200">
-            <span className="relative flex h-2.5 w-2.5">
+        <div className="bg-gradient-to-r from-red-950/95 via-slate-900/95 to-amber-950/95 border-b border-red-500/50 px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center justify-between gap-2 z-10 shadow-lg animate-in fade-in overflow-x-auto">
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-red-200 shrink-0">
+            <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
             </span>
-            <span>
+            <span className="sm:hidden">Alerts ({highRiskOrgans.length}):</span>
+            <span className="hidden sm:inline">
               {lang === 'hi'
                 ? `महत्वपूर्ण चेतावनी: ${highRiskOrgans.length} अंगों में असामान्यता`
                 : `Critical Health Alerts: ${highRiskOrgans.length} High Risk ${highRiskOrgans.length === 1 ? 'Organ' : 'Organs'} Detected`}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full">
+          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
             {highRiskOrgans.map((item) => {
               const isSel = currentOrgan === item.organ;
               return (
@@ -2505,7 +2442,7 @@ export function AnatomyViewer({
                     handleSelectOrgan(item.organ);
                     if (isMobile) setMobileTab('3d');
                   }}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all shrink-0 ${
+                  className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1 border transition-all shrink-0 ${
                     isSel
                       ? 'bg-red-600 border-red-300 text-white shadow-lg ring-2 ring-red-400'
                       : 'bg-red-950/80 border-red-600/70 text-red-100 hover:bg-red-900'
@@ -2513,7 +2450,7 @@ export function AnatomyViewer({
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
                   <span>{lang === 'hi' ? ORGANS[item.organ].nameHi : ORGANS[item.organ].nameEn}</span>
-                  <span className="text-[10px] font-mono text-red-300 opacity-90">
+                  <span className="hidden sm:inline text-[10px] font-mono text-red-300 opacity-90">
                     ({item.testName}: {item.value})
                   </span>
                   {item.severity === 'critical' && (
@@ -2528,13 +2465,13 @@ export function AnatomyViewer({
         </div>
       )}
 
-      {/* Main Split View: 3D Canvas + Interactive Finding HUD (Optimized for Mobile & Desktop) */}
-      <div className="relative flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
-        {/* 3D Canvas Viewport (~80% height on Mobile Portrait) */}
+      {/* Main Split View: 3D Canvas + Interactive Finding HUD (Viewport-locked on Desktop & Mobile) */}
+      <div className="relative flex-1 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] min-h-[420px] lg:flex-initial lg:h-[calc(100vh-238px)] lg:min-h-[480px] lg:max-h-[720px] overflow-hidden">
+        {/* 3D Canvas Viewport (Fits cleanly above mobile bottom nav; Full height on Desktop) */}
         <div
-          className={`${isImmersiveMode ? 'lg:col-span-12' : 'lg:col-span-8'} relative w-full ${
-            mobileTab === 'findings' ? 'h-[36vh] sm:h-[45vh]' : 'h-[76vh] sm:h-[78vh]'
-          } lg:h-full cursor-grab active:cursor-grabbing bg-slate-950 transition-all duration-300`}
+          className={`${isImmersiveMode ? 'lg:col-span-12' : 'lg:col-span-8'} relative w-full overflow-hidden ${
+            mobileTab === 'findings' ? 'h-[30vh] sm:h-[40vh]' : 'h-[calc(100dvh-330px)] min-h-[380px] max-h-[540px] sm:h-[calc(100dvh-280px)] lg:max-h-none'
+          } lg:h-full cursor-grab active:cursor-grabbing bg-black transition-all duration-300`}
           onMouseDown={() => setIsInteracting(true)}
           onMouseUp={() => setIsInteracting(false)}
           onTouchStart={() => setIsInteracting(true)}
@@ -2543,21 +2480,21 @@ export function AnatomyViewer({
           {/* Top Organ Navigation Pills & Search Filter */}
           <div className="absolute top-3 left-3 right-3 z-10 flex items-center gap-1.5 overflow-x-auto pb-1 pointer-events-auto">
             {/* Quick Organ Search with Voice Dictation */}
-            <div className="relative flex items-center min-w-[145px] max-w-[175px] shrink-0">
-              <Search className="absolute left-2.5 w-3 h-3 text-slate-400 pointer-events-none" />
+            <div className="relative flex items-center min-w-[140px] max-w-[170px] shrink-0">
+              <Search className="absolute left-2.5 w-3 h-3 text-neutral-400 pointer-events-none" />
               <input
                 type="text"
                 value={organSearchQuery}
                 onChange={(e) => setOrganSearchQuery(e.target.value)}
                 placeholder={lang === 'hi' ? 'अंग खोजें...' : 'Search organ...'}
-                className="w-full pl-7 pr-7 py-1 rounded-lg text-xs bg-slate-900/90 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                className="w-full pl-7 pr-7 py-1 rounded-lg text-xs bg-[#141414]/92 border border-white/15 text-white placeholder-neutral-400 focus:outline-none focus:border-[#E89600]"
               />
               <button
                 type="button"
                 onClick={startVoiceSearch}
                 title="Voice Search (Speak Organ Name)"
                 className={`absolute right-1.5 p-0.5 rounded transition-colors ${
-                  isListening ? 'text-red-400 animate-pulse' : 'text-slate-400 hover:text-white'
+                  isListening ? 'text-red-400 animate-pulse' : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -2568,8 +2505,8 @@ export function AnatomyViewer({
               onClick={() => handleSelectOrgan(null)}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ${
                 currentOrgan === null
-                  ? 'bg-emerald-600 text-white shadow-lg'
-                  : 'bg-slate-900/85 backdrop-blur-md text-slate-300 hover:bg-slate-800 border border-slate-700'
+                  ? 'bg-[#E89600] text-black shadow-lg'
+                  : 'bg-[#141414]/90 backdrop-blur-md text-neutral-300 hover:bg-neutral-800 border border-white/15'
               }`}
             >
               Full Body
@@ -2577,21 +2514,29 @@ export function AnatomyViewer({
             {filteredOrganKeys.map((k) => {
               const isAbnormal = highlightedOrgans.has(k);
               const isSel = currentOrgan === k;
+              const isHidden = hiddenOrgans.includes(k);
               return (
                 <button
                   key={k}
-                  onClick={() => handleSelectOrgan(k)}
+                  onClick={() => {
+                    if (isHidden) {
+                      setHiddenOrgans((prev) => prev.filter((item) => item !== k));
+                    }
+                    handleSelectOrgan(k);
+                  }}
                   className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 ${
                     isSel
-                      ? 'bg-emerald-500 text-white shadow-lg ring-2 ring-emerald-300'
+                      ? 'bg-[#E89600] text-black font-black shadow-lg ring-2 ring-amber-300/70'
+                      : isHidden
+                      ? 'bg-[#141414]/60 border border-neutral-800 text-neutral-500 line-through'
                       : isAbnormal
                       ? 'bg-red-950/90 border border-red-500 text-red-200 hover:bg-red-900'
-                      : 'bg-slate-900/85 backdrop-blur-md text-slate-300 hover:bg-slate-800 border border-slate-700'
+                      : 'bg-[#141414]/90 backdrop-blur-md text-neutral-300 hover:bg-neutral-800 border border-white/15'
                   }`}
                 >
                   <span
                     className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: ORGANS[k].color }}
+                    style={{ backgroundColor: isSel ? '#000000' : ORGANS[k].color }}
                   />
                   <span>{lang === 'hi' ? ORGANS[k].nameHi : ORGANS[k].nameEn}</span>
                   {isAbnormal && (
@@ -2602,18 +2547,18 @@ export function AnatomyViewer({
             })}
           </div>
 
-          {/* Quick Anatomical Presets / Bookmarks */}
-          <div className="absolute top-12 left-4 z-10 hidden sm:flex items-center gap-1 bg-slate-900/85 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 pointer-events-auto">
-            <Bookmark className="w-3 h-3 text-cyan-400" />
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mr-1">Presets:</span>
+          {/* Quick Anatomical Presets / Contents Pill Bar (Top-Left) */}
+          <div className="absolute top-12 left-3 sm:left-4 z-10 hidden sm:flex items-center gap-1 bg-[#141414]/90 backdrop-blur-md px-2.5 py-1 rounded-xl border border-white/15 pointer-events-auto">
+            <Bookmark className="w-3 h-3 text-[#E89600]" />
+            <span className="text-[9px] font-bold text-neutral-400 uppercase tracking-wider mr-1">Contents:</span>
             {ANATOMICAL_BOOKMARKS.map((bm) => (
               <button
                 key={bm.id}
                 onClick={bm.apply}
                 className={`px-2 py-0.5 rounded-lg text-[9px] font-bold transition-all ${
                   activeBookmark === bm.id
-                    ? 'bg-cyan-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                    ? 'bg-[#E89600] text-black shadow-sm'
+                    : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
                 }`}
               >
                 {lang === 'hi' ? bm.nameHi : bm.nameEn}
@@ -2621,29 +2566,63 @@ export function AnatomyViewer({
             ))}
           </div>
 
-          {/* Interactive 2D Anatomical Mini-Map (Top Right Corner HUD) */}
-          <div className="absolute top-12 right-4 z-10 pointer-events-auto hidden sm:block">
-            <AnatomyMiniMap
-              currentOrgan={currentOrgan}
-              cameraAngle={cameraAngle}
-              onSelectAngle={(ang) => {
-                setCurrentOrgan(null);
-                setCameraAngle(ang);
-              }}
-              onSelectOrgan={handleSelectOrgan}
-              lang={lang}
-              isCompact={isMobile}
-            />
-          </div>
-
-          {/* Vertical Stereotactic Ruler Ticks (from reference HBE-BRAIN-2.1 / HBE-KIDNEY-6.2) */}
-          <div className="absolute top-24 bottom-24 left-3 z-10 pointer-events-none hidden sm:flex flex-col justify-between text-[8px] font-mono text-cyan-500/50 select-none">
-            {['260mm', '220mm', '180mm', '140mm', '100mm', '60mm', '20mm', '0mm'].map((tick) => (
-              <div key={tick} className="flex items-center gap-1">
-                <span className="w-2 h-[1px] bg-cyan-500/40" />
-                <span>{tick}</span>
+          {/* Anatomy 3D Atlas Style White Selection Card (Top-Center when an organ is selected) */}
+          {currentOrgan && activeOrganMeta && (
+            <div className="absolute top-[52px] sm:top-[82px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 bg-white text-neutral-950 px-3 py-1.5 rounded-xl shadow-[0_8px_28px_rgba(0,0,0,0.65)] border border-neutral-200 pointer-events-auto max-w-[78vw] sm:max-w-xs animate-in fade-in">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#E89600] shrink-0" />
+              <div className="min-w-0 leading-tight">
+                <div className="text-xs font-black tracking-tight truncate">
+                  {lang === 'hi' ? activeOrganMeta.nameHi : activeOrganMeta.nameEn}
+                </div>
+                <div className="text-[10px] italic text-neutral-500 truncate">
+                  {activeOrganMeta.fmaId} · {lang === 'hi' ? activeOrganMeta.nameEn : activeOrganMeta.nameHi}
+                </div>
               </div>
-            ))}
+              <button
+                onClick={() => setShowDeepAnatomy(true)}
+                className="p-1 rounded-lg hover:bg-neutral-100 text-neutral-700"
+                title="Expand Clinical Structure Details"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => handleSelectOrgan(null)}
+                className="p-1 rounded-lg hover:bg-neutral-100 text-neutral-500 hover:text-black"
+                title="Clear Selection"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Top-Right Circular PINS Toggle + Mini-Map */}
+          <div className="absolute top-12 right-3 sm:right-4 z-10 flex flex-col items-end gap-2 pointer-events-none">
+            <button
+              onClick={() => setLayers((prev) => ({ ...prev, showLabels: !prev.showLabels }))}
+              className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex flex-col items-center justify-center border shadow-xl transition-all pointer-events-auto ${
+                layers.showLabels
+                  ? 'bg-[#E89600] text-black border-amber-300 shadow-[0_0_16px_rgba(232,150,0,0.45)]'
+                  : 'bg-[#141414]/90 text-neutral-300 border-white/15 hover:text-white hover:bg-neutral-800'
+              }`}
+              title="Toggle 3D Anatomical Pins & Labels"
+            >
+              <Tag className="w-3.5 h-3.5" />
+              <span className="text-[8px] font-black tracking-wider uppercase leading-none mt-0.5">PINS</span>
+            </button>
+
+            <div className="hidden md:block pointer-events-auto">
+              <AnatomyMiniMap
+                currentOrgan={currentOrgan}
+                cameraAngle={cameraAngle}
+                onSelectAngle={(ang) => {
+                  setCurrentOrgan(null);
+                  setCameraAngle(ang);
+                }}
+                onSelectOrgan={handleSelectOrgan}
+                lang={lang}
+                isCompact={isMobile}
+              />
+            </div>
           </div>
 
           {/* Interactive 3-Axis Planar Cross-Section Slicer Controller HUD */}
@@ -2715,22 +2694,22 @@ export function AnatomyViewer({
 
           {/* Hover Status Indicator floating cleanly below Presets bar */}
           {hoveredOrgan && (
-            <div className="absolute top-24 left-4 z-10 pointer-events-none px-3 py-1 rounded-xl bg-slate-900/90 border border-sky-400/50 text-sky-200 text-xs font-bold shadow-lg animate-in fade-in duration-100 flex items-center gap-2">
-              <Crosshair className="w-3.5 h-3.5 text-sky-400 animate-spin" />
+            <div className="absolute top-24 left-4 z-10 pointer-events-none px-3 py-1 rounded-xl bg-[#141414]/95 border border-[#E89600]/60 text-amber-100 text-xs font-bold shadow-lg animate-in fade-in duration-100 flex items-center gap-2">
+              <Crosshair className="w-3.5 h-3.5 text-[#E89600]" />
               <span>
-                {lang === 'hi' ? ORGANS[hoveredOrgan].nameHi : ORGANS[hoveredOrgan].nameEn} — Click to Zoom & Inspect
+                {lang === 'hi' ? ORGANS[hoveredOrgan].nameHi : ORGANS[hoveredOrgan].nameEn} — Click to Inspect
               </span>
             </div>
           )}
 
           {/* Mobile Floating Button to switch to Report Findings */}
           {reportRows.length > 0 && (
-            <div className="absolute top-12 right-4 z-10 flex lg:hidden">
+            <div className="absolute top-24 right-3 z-10 flex lg:hidden">
               <button
                 onClick={() => setMobileTab('findings')}
-                className="px-3 py-1.5 rounded-2xl bg-slate-900/95 backdrop-blur-md border border-emerald-500/70 text-emerald-300 text-xs font-bold shadow-xl flex items-center gap-1.5 pointer-events-auto"
+                className="px-2.5 py-1 rounded-xl bg-[#141414]/95 backdrop-blur-md border border-emerald-500/70 text-emerald-300 text-[11px] font-bold shadow-xl flex items-center gap-1.5 pointer-events-auto"
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <FileText className="w-3 h-3 text-emerald-400" />
                 <span>Findings ({reportRows.length})</span>
                 {highRiskOrgans.length > 0 && (
                   <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
@@ -2757,7 +2736,7 @@ export function AnatomyViewer({
               }}
               gl={{
                 antialias: true,
-                alpha: true,
+                alpha: false,
                 powerPreference: 'high-performance',
               }}
             >
@@ -2775,6 +2754,8 @@ export function AnatomyViewer({
                 highlightedOrgans={highlightedOrgans}
                 layers={layers}
                 isolateMode={isolateMode}
+                hiddenOrgans={hiddenOrgans}
+                ghostMode={ghostMode}
                 lang={lang}
                 onUnzoom={() => handleSelectOrgan(null)}
                 isScannerWaveActive={isScannerWaveActive}
@@ -2793,22 +2774,22 @@ export function AnatomyViewer({
           {isImmersiveMode && (
             <button
               onClick={() => setIsImmersiveMode(false)}
-              className="absolute top-4 right-4 z-40 px-3 py-1.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white border border-white/20 shadow-2xl flex items-center gap-1.5 text-xs font-bold backdrop-blur-xl transition-all pointer-events-auto"
+              className="absolute top-4 right-16 z-40 px-3 py-1.5 rounded-xl bg-[#141414]/90 hover:bg-neutral-800 text-white border border-white/20 shadow-2xl flex items-center gap-1.5 text-xs font-bold backdrop-blur-xl transition-all pointer-events-auto"
             >
-              <Minimize className="w-3.5 h-3.5 text-purple-400" />
-              <span>Exit Immersive View</span>
+              <Minimize className="w-3.5 h-3.5 text-[#E89600]" />
+              <span>Show UI</span>
             </button>
           )}
 
-          {/* Unified Bottom Controls Stack (Zero Overlap on Desktop & Mobile) */}
-          <div className="absolute bottom-16 lg:bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[94vw] pointer-events-none">
-            {/* HBE-Style Glowing Body System Selector Pills */}
-            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-slate-950/85 backdrop-blur-xl border border-cyan-500/25 shadow-xl pointer-events-auto max-w-full overflow-x-auto">
+          {/* Unified Anatomy 3D Atlas Studio Controls Stack (Zero Overlap on Desktop & Mobile) */}
+          <div className="absolute bottom-[46px] lg:bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[96vw] pointer-events-none">
+            {/* System Filter Pills */}
+            <div className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-[#141414]/90 backdrop-blur-xl border border-white/15 shadow-xl pointer-events-auto max-w-full overflow-x-auto">
               {(
                 [
                   { id: 'all', label: 'FULL BODY' },
                   { id: 'skeletal', label: 'SKELETAL' },
-                  { id: 'cardiovascular', label: 'CIRCULATORY' },
+                  { id: 'cardiovascular', label: 'VASCULAR' },
                   { id: 'digestive', label: 'DIGESTIVE' },
                   { id: 'respiratory', label: 'RESPIRATORY' },
                   { id: 'nervous', label: 'NERVOUS' },
@@ -2818,10 +2799,10 @@ export function AnatomyViewer({
                 <button
                   key={sys.id}
                   onClick={() => handleToggleSystem(sys.id)}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all shrink-0 ${
+                  className={`px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase transition-all shrink-0 ${
                     activeSystemFilter === sys.id
-                      ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent'
+                      ? 'bg-[#E89600] text-black border border-amber-300 shadow-[0_0_12px_rgba(232,150,0,0.45)]'
+                      : 'text-neutral-300 hover:text-white hover:bg-neutral-800/80 border border-transparent'
                   }`}
                 >
                   {sys.label}
@@ -2829,101 +2810,148 @@ export function AnatomyViewer({
               ))}
             </div>
 
-            {/* Apple Vision Pro Floating Thumb Action Island */}
-            <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-white/10 shadow-2xl pointer-events-auto max-w-full overflow-x-auto">
-            {/* Continuous X-Ray Toggle / Popover */}
-            <button
-              onClick={() => setShowXraySliderPopup(!showXraySliderPopup)}
-              className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1 text-xs transition-all shrink-0 ${
-                showXraySliderPopup
-                  ? 'bg-cyan-600 text-white shadow'
-                  : 'bg-slate-800/80 text-cyan-300 hover:bg-slate-700'
-              }`}
-              title="Continuous Layer X-Ray Depth Slider"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden xs:inline">X-Ray {xrayDepth}%</span>
-            </button>
+            {/* Anatomy 3D Atlas Square Dissection Action Tiles */}
+            <div className="flex items-center gap-1 p-1 rounded-2xl bg-[#141414]/92 backdrop-blur-2xl border border-white/12 shadow-2xl pointer-events-auto max-w-full overflow-x-auto">
+              {/* TRANSPARENCY (Ghost Surrounding Layers) */}
+              <button
+                onClick={() => setGhostMode((v) => !v)}
+                className={`min-w-[50px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  ghostMode
+                    ? 'bg-[#E89600] text-black shadow'
+                    : 'bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                }`}
+                title="Ghost Surrounding Layers (Transparency Mode)"
+              >
+                <Ghost className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Transp</span>
+              </button>
 
-            {/* Guided 3D Tour Trigger */}
-            <button
-              onClick={() => setIsTourOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1 text-xs bg-slate-800/80 text-emerald-300 hover:bg-slate-700 transition-all shrink-0"
-              title="Guided 3D Anatomy Tour"
-            >
-              <Compass className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden xs:inline">Tour</span>
-            </button>
+              {/* ISOLATE */}
+              <button
+                onClick={() => setIsolateMode((v) => !v)}
+                className={`min-w-[46px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  isolateMode
+                    ? 'bg-[#E89600] text-black shadow'
+                    : 'bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                }`}
+                title="Isolate Selected Organ"
+              >
+                <Target className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Isolate</span>
+              </button>
 
-            {/* Anatomy Quiz Trigger */}
-            <button
-              onClick={() => setIsQuizOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1 text-xs bg-slate-800/80 text-amber-300 hover:bg-slate-700 transition-all shrink-0"
-              title="Interactive Clinical Anatomy Quiz"
-            >
-              <Award className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden xs:inline">Quiz</span>
-            </button>
+              {/* HIDE */}
+              <button
+                onClick={handleHideOrgan}
+                disabled={!currentOrgan}
+                className={`min-w-[44px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  currentOrgan
+                    ? 'bg-neutral-900/90 text-white hover:bg-[#E89600] hover:text-black'
+                    : 'bg-neutral-900/40 text-neutral-600 cursor-not-allowed'
+                }`}
+                title={currentOrgan ? 'Hide Selected Organ' : 'Select an organ first to hide'}
+              >
+                <EyeOff className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Hide</span>
+              </button>
 
-            {/* GLSL Laser Tomographic Scan Wave Toggle */}
-            <button
-              onClick={() => setIsScannerWaveActive(!isScannerWaveActive)}
-              className={`p-2 rounded-xl border text-xs transition-all shrink-0 ${
-                isScannerWaveActive
-                  ? 'bg-cyan-600 border-cyan-400 text-white shadow-md'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white'
-              }`}
-              title="Toggle MRI/CT Laser Scan Wave"
-            >
-              <Scan className="w-3.5 h-3.5 text-cyan-400" />
-            </button>
+              {/* UNDO */}
+              <button
+                onClick={handleUndoHide}
+                disabled={hiddenOrgans.length === 0}
+                className={`relative min-w-[44px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  hiddenOrgans.length > 0
+                    ? 'bg-neutral-900/90 text-amber-300 hover:bg-[#E89600] hover:text-black'
+                    : 'bg-neutral-900/40 text-neutral-600 cursor-not-allowed'
+                }`}
+                title="Undo Last Hidden Structure"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">
+                  Undo{hiddenOrgans.length > 0 ? ` (${hiddenOrgans.length})` : ''}
+                </span>
+              </button>
 
-            {/* Refraction Loupe Tool Toggle */}
-            <button
-              onClick={() => setIsLoupeActive(!isLoupeActive)}
-              className={`p-2 rounded-xl border text-xs transition-all shrink-0 ${
-                isLoupeActive
-                  ? 'bg-sky-600 border-sky-400 text-white shadow-md'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white'
-              }`}
-              title="Toggle Optical Refraction Diagnostic Loupe"
-            >
-              <Crosshair className="w-3.5 h-3.5 text-sky-400" />
-            </button>
+              {/* RESET */}
+              <button
+                onClick={handleResetAtlas}
+                className="min-w-[44px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white transition-all shrink-0"
+                title="Reset View & Unhide All Structures"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Reset</span>
+              </button>
 
-            {/* 3D Distance Measurement Tool Toggle */}
-            <button
-              onClick={() => {
-                setIsMeasureMode(!isMeasureMode);
-                if (isMeasureMode) setMeasurePoints([]);
-              }}
-              className={`px-2.5 py-1.5 rounded-xl border font-bold flex items-center gap-1 text-xs transition-all shrink-0 ${
-                isMeasureMode
-                  ? 'bg-sky-600 border-sky-400 text-white shadow-md'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white'
-              }`}
-              title="Measure 3D distance between any two anatomical points"
-            >
-              <Ruler className="w-3.5 h-3.5 text-sky-400" />
-              <span className="hidden xs:inline">Measure</span>
-            </button>
+              {/* Continuous X-Ray Slider */}
+              <button
+                onClick={() => setShowXraySliderPopup(!showXraySliderPopup)}
+                className={`min-w-[46px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  showXraySliderPopup
+                    ? 'bg-[#E89600] text-black shadow'
+                    : 'bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                }`}
+                title="Continuous Layer X-Ray Depth Slider"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">X-Ray</span>
+              </button>
 
-            {/* Fullscreen Immersive Mode Toggle */}
-            <button
-              onClick={() => setIsImmersiveMode(!isImmersiveMode)}
-              className={`p-2 rounded-xl border text-xs transition-all shrink-0 ${
-                isImmersiveMode
-                  ? 'bg-purple-600 border-purple-400 text-white shadow-md'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white'
-              }`}
-              title={isImmersiveMode ? 'Exit Immersive Mode' : 'Enter Immersive Mode'}
-            >
-              {isImmersiveMode ? (
-                <Minimize className="w-3.5 h-3.5 text-purple-300" />
-              ) : (
-                <Maximize className="w-3.5 h-3.5 text-purple-300" />
-              )}
-            </button>
+              {/* 3D Distance Measurement */}
+              <button
+                onClick={() => {
+                  setIsMeasureMode(!isMeasureMode);
+                  if (isMeasureMode) setMeasurePoints([]);
+                }}
+                className={`min-w-[48px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  isMeasureMode
+                    ? 'bg-[#E89600] text-black shadow'
+                    : 'bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                }`}
+                title="Measure 3D distance between any two anatomical points"
+              >
+                <Ruler className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Measure</span>
+              </button>
+
+              {/* Tomographic Scan */}
+              <button
+                onClick={() => setIsScannerWaveActive(!isScannerWaveActive)}
+                className={`min-w-[42px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  isScannerWaveActive
+                    ? 'bg-[#E89600] text-black shadow'
+                    : 'bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                }`}
+                title="Toggle MRI/CT Laser Scan Wave"
+              >
+                <Scan className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Scan</span>
+              </button>
+
+              {/* Guided Tour */}
+              <button
+                onClick={() => setIsTourOpen(true)}
+                className="min-w-[42px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white transition-all shrink-0"
+                title="Guided 3D Anatomy Tour"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">Tour</span>
+              </button>
+
+              {/* Hide UI / Immersive Mode */}
+              <button
+                onClick={() => setIsImmersiveMode(!isImmersiveMode)}
+                className={`min-w-[46px] px-1.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 ${
+                  isImmersiveMode
+                    ? 'bg-[#E89600] text-black shadow'
+                    : 'bg-neutral-900/90 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                }`}
+                title={isImmersiveMode ? 'Show Interface' : 'Hide Interface'}
+              >
+                {isImmersiveMode ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+                <span className="text-[8px] font-bold tracking-wider uppercase leading-none">
+                  {isImmersiveMode ? 'Show' : 'Hide UI'}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -2954,12 +2982,12 @@ export function AnatomyViewer({
             </div>
           )}
 
-          {/* Mobile Vision Pro Collapsible Frosted-Glass Bottom Sheet */}
+          {/* Mobile Vision Pro Collapsible Frosted-Glass Bottom Sheet (Strictly Mobile Only) */}
           {isMobile && !isImmersiveMode && (
             <div
-              className={`absolute bottom-0 left-0 right-0 z-30 transition-all duration-300 ease-out bg-slate-950/90 backdrop-blur-2xl border-t border-white/10 rounded-t-3xl shadow-2xl overflow-hidden flex flex-col pointer-events-auto ${
+              className={`lg:hidden absolute bottom-0 left-0 right-0 z-30 transition-all duration-300 ease-out bg-slate-950/90 backdrop-blur-2xl border-t border-white/10 rounded-t-2xl shadow-2xl overflow-hidden flex flex-col pointer-events-auto ${
                 mobileSheetSnap === 'collapsed'
-                  ? 'h-14'
+                  ? 'h-10'
                   : mobileSheetSnap === 'peek'
                   ? 'h-72'
                   : 'h-[82vh]'
@@ -2979,7 +3007,7 @@ export function AnatomyViewer({
                     navigator.vibrate?.([15]);
                   }
                 }}
-                className="w-full py-2.5 px-4 flex items-center justify-between cursor-pointer select-none border-b border-slate-800/80 shrink-0 bg-slate-900/60"
+                className="w-full py-1.5 px-4 flex items-center justify-between cursor-pointer select-none border-b border-slate-800/80 shrink-0 bg-slate-900/60"
               >
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-1 rounded-full bg-slate-600" />
@@ -3082,7 +3110,7 @@ export function AnatomyViewer({
 
         {/* Right Side: Educational Finding & Organ Inspection HUD (Responsive Mobile/Desktop) */}
         {!isImmersiveMode && (
-          <div className={`${mobileTab === '3d' ? 'hidden lg:flex' : 'flex'} lg:col-span-4 p-4 sm:p-5 bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 flex-col justify-between overflow-y-auto space-y-4 flex-1 lg:flex-initial`}>
+          <div className={`${mobileTab === '3d' ? 'hidden lg:flex' : 'flex'} lg:col-span-4 p-4 sm:p-5 bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 flex-col justify-between lg:h-full overflow-y-auto space-y-4 flex-1 lg:flex-initial`}>
             {/* Mobile Back Button */}
           <div className="flex lg:hidden items-center justify-between pb-3 border-b border-slate-800">
             <button
