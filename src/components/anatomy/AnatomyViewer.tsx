@@ -979,362 +979,86 @@ function SkeletalSystem({
   );
 }
 
-// Authentic Vascular System from BodyParts3D (10 authentic meshes: Aorta, Vena Cava, Pulmonary Trunk, Carotids)
+// Authentic Multi-Vessel Vascular System (Preserves Arterial Crimson vs Venous Blue Materials)
 function VascularSystem({
-  animationBloodFlow = true,
   clippingPlane = null,
 }: {
   animationBloodFlow?: boolean;
   clippingPlane?: THREE.Plane | null;
 }) {
   const { scene } = useGLTF('/models/atlas/vascular_lod2.glb', false, false, extendMeshoptLoader);
-  const matRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
   const clonedScene = useMemo(() => {
     const clone = scene.clone(true);
-    const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#e11d48'),
-      roughness: 0.32,
-      metalness: 0.15,
-      emissive: new THREE.Color('#881337'),
-      emissiveIntensity: 0.25,
-      clippingPlanes: clippingPlane ? [clippingPlane] : [],
-      clipShadows: true,
-    });
-    matRef.current = mat;
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const m = child as THREE.Mesh;
-        if (m.geometry) m.geometry.computeVertexNormals();
-        m.material = mat;
+        if (m.geometry && !m.geometry.attributes.normal) {
+          m.geometry.computeVertexNormals();
+        }
+        const origMat = m.material as THREE.MeshStandardMaterial;
+        const color = origMat?.color ? origMat.color.clone() : new THREE.Color('#b91c1c');
+        m.material = new THREE.MeshPhysicalMaterial({
+          color,
+          roughness: 0.28,
+          metalness: 0.08,
+          clearcoat: 0.45,
+          clearcoatRoughness: 0.2,
+          clippingPlanes: clippingPlane ? [clippingPlane] : [],
+          clipShadows: true,
+        });
+        m.raycast = () => null;
       }
     });
     return clone;
   }, [scene, clippingPlane]);
 
-  useFrame((state) => {
-    if (matRef.current && animationBloodFlow) {
-      const t = state.clock.getElapsedTime();
-      const wave = 0.25 + 0.18 * Math.sin(t * 5.5);
-      matRef.current.emissiveIntensity = wave;
-    }
-  });
-
   return <primitive object={clonedScene} />;
 }
 
-// Muscular System (Superficial & Deep Myological Architecture)
-function MuscularSystem({
+// Generic Authentic Z-Anatomy System Layer (Replaces all primitive boxes/cylinders/spheres)
+function AuthenticSystemLayer({
+  assetKey,
+  defaultColor,
+  roughness = 0.36,
+  opacity = 0.92,
   clippingPlane = null,
 }: {
+  assetKey: 'muscular' | 'nervous' | 'lymphatic' | 'urinary_tract';
+  defaultColor: string;
+  roughness?: number;
+  opacity?: number;
   clippingPlane?: THREE.Plane | null;
 }) {
-  const groupRef = useRef<THREE.Group>(null);
+  const { scene } = useGLTF(`/models/atlas/${assetKey}_lod2.glb`, false, false, extendMeshoptLoader);
 
-  const muscleMaterial = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#8a2d34'),
-      roughness: 0.42,
-      metalness: 0.08,
-      emissive: new THREE.Color('#3b070c'),
-      emissiveIntensity: 0.15,
-      clippingPlanes: clippingPlane ? [clippingPlane] : [],
-      clipShadows: true,
-      transparent: true,
-      opacity: 0.88,
-    });
-  }, [clippingPlane]);
-
-  return (
-    <group ref={groupRef}>
-      {/* Pectoralis Major Group */}
-      <mesh position={[-0.18, 1.32, 0.11]} rotation={[0.1, -0.2, 0.15]} material={muscleMaterial}>
-        <boxGeometry args={[0.22, 0.16, 0.05]} />
-      </mesh>
-      <mesh position={[0.18, 1.32, 0.11]} rotation={[0.1, 0.2, -0.15]} material={muscleMaterial}>
-        <boxGeometry args={[0.22, 0.16, 0.05]} />
-      </mesh>
-
-      {/* Rectus Abdominis (Abdominal Wall Segments) */}
-      <mesh position={[-0.08, 0.85, 0.12]} material={muscleMaterial}>
-        <boxGeometry args={[0.12, 0.45, 0.04]} />
-      </mesh>
-      <mesh position={[0.08, 0.85, 0.12]} material={muscleMaterial}>
-        <boxGeometry args={[0.12, 0.45, 0.04]} />
-      </mesh>
-
-      {/* External Obliques */}
-      <mesh position={[-0.26, 0.82, 0.06]} rotation={[0, 0, 0.35]} material={muscleMaterial}>
-        <boxGeometry args={[0.14, 0.38, 0.05]} />
-      </mesh>
-      <mesh position={[0.26, 0.82, 0.06]} rotation={[0, 0, -0.35]} material={muscleMaterial}>
-        <boxGeometry args={[0.14, 0.38, 0.05]} />
-      </mesh>
-
-      {/* Deltoids & Biceps Brachii */}
-      <mesh position={[-0.46, 1.35, 0.02]} rotation={[0.1, 0, 0.2]} material={muscleMaterial}>
-        <capsuleGeometry args={[0.08, 0.18, 8, 16]} />
-      </mesh>
-      <mesh position={[0.46, 1.35, 0.02]} rotation={[0.1, 0, -0.2]} material={muscleMaterial}>
-        <capsuleGeometry args={[0.08, 0.18, 8, 16]} />
-      </mesh>
-      <mesh position={[-0.48, 1.05, 0.02]} material={muscleMaterial}>
-        <capsuleGeometry args={[0.065, 0.24, 8, 16]} />
-      </mesh>
-      <mesh position={[0.48, 1.05, 0.02]} material={muscleMaterial}>
-        <capsuleGeometry args={[0.065, 0.24, 8, 16]} />
-      </mesh>
-
-      {/* Trapezius & Latissimus Dorsi (Posterior) */}
-      <mesh position={[0, 1.38, -0.1]} material={muscleMaterial}>
-        <boxGeometry args={[0.42, 0.32, 0.05]} />
-      </mesh>
-      <mesh position={[-0.18, 0.95, -0.1]} material={muscleMaterial}>
-        <boxGeometry args={[0.2, 0.45, 0.04]} />
-      </mesh>
-      <mesh position={[0.18, 0.95, -0.1]} material={muscleMaterial}>
-        <boxGeometry args={[0.2, 0.45, 0.04]} />
-      </mesh>
-    </group>
-  );
-}
-
-// Nervous System (Spinal Cord, Brachial/Lumbar Plexus & Peripheral Nerves)
-function NervousSystem({
-  clippingPlane = null,
-}: {
-  clippingPlane?: THREE.Plane | null;
-}) {
-  const nerveMat = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#facc15'),
-      roughness: 0.25,
-      metalness: 0.1,
-      emissive: new THREE.Color('#eab308'),
-      emissiveIntensity: 0.6,
-      clippingPlanes: clippingPlane ? [clippingPlane] : [],
-      clipShadows: true,
-    });
-  }, [clippingPlane]);
-
-  return (
-    <group>
-      {/* Spinal Cord (Medulla Oblongata to Conus Medullaris L1-L2) */}
-      <mesh position={[0, 1.35, -0.06]} material={nerveMat}>
-        <cylinderGeometry args={[0.015, 0.012, 1.15, 16]} />
-      </mesh>
-
-      {/* Cauda Equina (Lumbar & Sacral nerve roots) */}
-      <mesh position={[-0.02, 0.55, -0.05]} rotation={[0, 0, 0.08]} material={nerveMat}>
-        <cylinderGeometry args={[0.007, 0.004, 0.45, 8]} />
-      </mesh>
-      <mesh position={[0.02, 0.55, -0.05]} rotation={[0, 0, -0.08]} material={nerveMat}>
-        <cylinderGeometry args={[0.007, 0.004, 0.45, 8]} />
-      </mesh>
-
-      {/* Brachial Plexus radiating to arms */}
-      <mesh position={[-0.24, 1.42, 0.0]} rotation={[0, 0, 0.5]} material={nerveMat}>
-        <cylinderGeometry args={[0.008, 0.006, 0.35, 8]} />
-      </mesh>
-      <mesh position={[0.24, 1.42, 0.0]} rotation={[0, 0, -0.5]} material={nerveMat}>
-        <cylinderGeometry args={[0.008, 0.006, 0.35, 8]} />
-      </mesh>
-      <mesh position={[-0.45, 1.1, 0.0]} material={nerveMat}>
-        <cylinderGeometry args={[0.006, 0.004, 0.4, 8]} />
-      </mesh>
-      <mesh position={[0.45, 1.1, 0.0]} material={nerveMat}>
-        <cylinderGeometry args={[0.006, 0.004, 0.4, 8]} />
-      </mesh>
-
-      {/* Intercostal Nerve Traces */}
-      {[-0.15, -0.05, 0.05, 0.15, 0.25].map((yOffset, i) => (
-        <group key={`nerve-rib-${i}`}>
-          <mesh position={[-0.16, 1.25 + yOffset, 0.02]} rotation={[0, 0, 0.3]} material={nerveMat}>
-            <cylinderGeometry args={[0.004, 0.003, 0.22, 6]} />
-          </mesh>
-          <mesh position={[0.16, 1.25 + yOffset, 0.02]} rotation={[0, 0, -0.3]} material={nerveMat}>
-            <cylinderGeometry args={[0.004, 0.003, 0.22, 6]} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Sciatic Nerves */}
-      <mesh position={[-0.12, 0.15, -0.02]} rotation={[0, 0, 0.06]} material={nerveMat}>
-        <cylinderGeometry args={[0.009, 0.006, 0.65, 8]} />
-      </mesh>
-      <mesh position={[0.12, 0.15, -0.02]} rotation={[0, 0, -0.06]} material={nerveMat}>
-        <cylinderGeometry args={[0.009, 0.006, 0.65, 8]} />
-      </mesh>
-    </group>
-  );
-}
-
-// Lymphatic System (Nodes, Vessels & Thoracic Duct matching reference HBE-CHEST-5.2)
-function LymphaticSystem({
-  clippingPlane = null,
-}: {
-  clippingPlane?: THREE.Plane | null;
-}) {
-  const lymphMat = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#4caf50'),
-      roughness: 0.18,
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone(true);
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(defaultColor),
+      roughness,
       metalness: 0.05,
-      emissive: new THREE.Color('#22c55e'),
-      emissiveIntensity: 0.75,
-      clippingPlanes: clippingPlane ? [clippingPlane] : [],
-      clipShadows: true,
-      transparent: true,
-      opacity: 0.85,
-    });
-  }, [clippingPlane]);
-
-  return (
-    <group>
-      {/* Thoracic Duct (Central trunk) */}
-      <mesh position={[0.02, 1.15, -0.02]} material={lymphMat}>
-        <cylinderGeometry args={[0.008, 0.006, 0.9, 8]} />
-      </mesh>
-
-      {/* Cervical Lymph Nodes (Cervical lymphadenopathy hot spot) */}
-      {[-0.08, 0.08].map((x, i) => (
-        <group key={`cerv-lymph-${i}`}>
-          <mesh position={[x, 1.72, 0.04]} material={lymphMat}>
-            <sphereGeometry args={[0.016, 12, 12]} />
-          </mesh>
-          <mesh position={[x * 1.2, 1.66, 0.03]} material={lymphMat}>
-            <sphereGeometry args={[0.014, 12, 12]} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Axillary Lymph Node Clusters */}
-      <group position={[-0.32, 1.38, 0.04]}>
-        <mesh position={[0, 0, 0]} material={lymphMat}><sphereGeometry args={[0.018, 12, 12]} /></mesh>
-        <mesh position={[-0.03, 0.02, 0]} material={lymphMat}><sphereGeometry args={[0.014, 12, 12]} /></mesh>
-        <mesh position={[0.02, -0.03, 0]} material={lymphMat}><sphereGeometry args={[0.015, 12, 12]} /></mesh>
-      </group>
-      <group position={[0.32, 1.38, 0.04]}>
-        <mesh position={[0, 0, 0]} material={lymphMat}><sphereGeometry args={[0.018, 12, 12]} /></mesh>
-        <mesh position={[0.03, 0.02, 0]} material={lymphMat}><sphereGeometry args={[0.014, 12, 12]} /></mesh>
-        <mesh position={[-0.02, -0.03, 0]} material={lymphMat}><sphereGeometry args={[0.015, 12, 12]} /></mesh>
-      </group>
-    </group>
-  );
-}
-
-// Endocrine System (Thyroid Gland & Suprarenal Adrenal Glands)
-function EndocrineSystem({
-  clippingPlane = null,
-}: {
-  clippingPlane?: THREE.Plane | null;
-}) {
-  const thyroidMat = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#f97316'),
-      roughness: 0.35,
-      metalness: 0.05,
-      emissive: new THREE.Color('#ea580c'),
-      emissiveIntensity: 0.45,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.25,
+      transparent: opacity < 0.98,
+      opacity,
       clippingPlanes: clippingPlane ? [clippingPlane] : [],
       clipShadows: true,
     });
-  }, [clippingPlane]);
-
-  const parathyroidMat = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#facc15'),
-      roughness: 0.2,
-      emissive: new THREE.Color('#eab308'),
-      emissiveIntensity: 0.6,
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const m = child as THREE.Mesh;
+        if (m.geometry && !m.geometry.attributes.normal) {
+          m.geometry.computeVertexNormals();
+        }
+        m.material = mat;
+        m.raycast = () => null;
+      }
     });
-  }, []);
+    return clone;
+  }, [scene, defaultColor, roughness, opacity, clippingPlane]);
 
-  return (
-    <group>
-      {/* Thyroid Gland (Right and Left Lobes with Isthmus) */}
-      <group position={[0, 1.65, 0.07]}>
-        {/* Right Lobe */}
-        <mesh position={[-0.035, 0, 0]} rotation={[0, 0, -0.15]} material={thyroidMat}>
-          <capsuleGeometry args={[0.025, 0.045, 12, 16]} />
-        </mesh>
-        {/* Left Lobe */}
-        <mesh position={[0.035, 0, 0]} rotation={[0, 0, 0.15]} material={thyroidMat}>
-          <capsuleGeometry args={[0.025, 0.045, 12, 16]} />
-        </mesh>
-        {/* Isthmus */}
-        <mesh position={[0, -0.015, 0.01]} material={thyroidMat}>
-          <boxGeometry args={[0.038, 0.018, 0.014]} />
-        </mesh>
-        {/* 4 Parathyroid Nodules on Posterior/Lateral Aspects */}
-        <mesh position={[-0.042, 0.015, -0.01]} material={parathyroidMat}><sphereGeometry args={[0.007, 8, 8]} /></mesh>
-        <mesh position={[-0.042, -0.015, -0.01]} material={parathyroidMat}><sphereGeometry args={[0.007, 8, 8]} /></mesh>
-        <mesh position={[0.042, 0.015, -0.01]} material={parathyroidMat}><sphereGeometry args={[0.007, 8, 8]} /></mesh>
-        <mesh position={[0.042, -0.015, -0.01]} material={parathyroidMat}><sphereGeometry args={[0.007, 8, 8]} /></mesh>
-      </group>
-
-      {/* Adrenal Glands (Resting on Kidney superior poles) */}
-      <mesh position={[-0.14, 0.86, -0.06]} rotation={[0, 0, 0.2]} material={thyroidMat}>
-        <coneGeometry args={[0.038, 0.045, 12]} />
-      </mesh>
-      <mesh position={[0.11, 0.88, -0.06]} rotation={[0, 0, -0.2]} material={thyroidMat}>
-        <coneGeometry args={[0.038, 0.045, 12]} />
-      </mesh>
-    </group>
-  );
-}
-
-// Urinary System (Kidneys, Ureters & Distended Urinary Bladder)
-function UrinarySystem({
-  clippingPlane = null,
-}: {
-  clippingPlane?: THREE.Plane | null;
-}) {
-  const bladderMat = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#f59e0b'),
-      roughness: 0.22,
-      metalness: 0.05,
-      emissive: new THREE.Color('#d97706'),
-      emissiveIntensity: 0.35,
-      transparent: true,
-      opacity: 0.85,
-      clippingPlanes: clippingPlane ? [clippingPlane] : [],
-      clipShadows: true,
-    });
-  }, [clippingPlane]);
-
-  const ureterMat = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#fbbf24'),
-      roughness: 0.3,
-      emissive: new THREE.Color('#b45309'),
-      emissiveIntensity: 0.2,
-      clippingPlanes: clippingPlane ? [clippingPlane] : [],
-      clipShadows: true,
-    });
-  }, [clippingPlane]);
-
-  return (
-    <group>
-      {/* Bilateral Ureters descending from kidneys to bladder */}
-      <mesh position={[-0.09, 0.52, -0.03]} rotation={[0, 0, -0.1]} material={ureterMat}>
-        <cylinderGeometry args={[0.007, 0.006, 0.42, 8]} />
-      </mesh>
-      <mesh position={[0.07, 0.52, -0.03]} rotation={[0, 0, 0.1]} material={ureterMat}>
-        <cylinderGeometry args={[0.007, 0.006, 0.42, 8]} />
-      </mesh>
-
-      {/* Urinary Bladder (distended lumen at pelvic floor) */}
-      <mesh position={[0.0, 0.28, 0.06]} material={bladderMat}>
-        <sphereGeometry args={[0.075, 20, 20]} />
-      </mesh>
-      {/* Prostate Gland (encircling proximal urethra) */}
-      <mesh position={[0.0, 0.19, 0.05]} material={bladderMat}>
-        <sphereGeometry args={[0.038, 16, 16]} />
-      </mesh>
-    </group>
-  );
+  return <primitive object={clonedScene} />;
 }
 
 // Scene Root
@@ -1431,69 +1155,76 @@ function SceneContent({
         }
       />
 
-      {/* Dynamic Circulatory Hemodynamic Particle Stream */}
-      {layers.animationBloodFlow && !isolateMode && (
-        <HemodynamicParticleFlow active={layers.animationBloodFlow} />
-      )}
-
-      {/* 3D Cyan HUD Corner Indicators */}
-      <group position={[0, 1.2, 0]}>
-        <lineSegments>
-          <edgesGeometry args={[new THREE.BoxGeometry(1.6, 2.6, 0.9)]} />
-          <lineBasicMaterial color="#00e5ff" transparent opacity={0.15} />
-        </lineSegments>
-      </group>
-
-      {/* Layer 1: Body Skin Shell (Adaptive transparency & Peel depth) */}
-      {layers.skin && !isolateMode && (
+      {/* Layer 2: Authentic Muscular System (Z-Anatomy Meshes) */}
+      {layers.muscular && !isolateMode && (
         <Suspense fallback={null}>
-          <BodyShell
-            mode={layers.skinMode}
-            opacity={activeOrgan ? Math.min(layers.skinOpacity, 0.10) : layers.skinOpacity}
+          <AuthenticSystemLayer
+            assetKey="muscular"
+            defaultColor="#9f353a"
+            roughness={0.42}
+            opacity={0.92}
             clippingPlane={clippingPlane}
           />
         </Suspense>
       )}
 
-      {/* Layer 2: Muscular System (Superficial & Deep) */}
-      {layers.muscular && !isolateMode && (
-        <MuscularSystem clippingPlane={clippingPlane} />
-      )}
-
       {/* Layer 3: Skeletal System */}
       {layers.skeleton && !isolateMode && (
-        <SkeletalSystem
-          clippingPlane={clippingPlane}
-          explodedRatio={layers.explodedRatio || 0}
-        />
+        <Suspense fallback={null}>
+          <SkeletalSystem
+            clippingPlane={clippingPlane}
+            explodedRatio={layers.explodedRatio || 0}
+          />
+        </Suspense>
       )}
 
-      {/* Layer 4: Circulatory Vascular System */}
+      {/* Layer 4: Circulatory Vascular System (Arterial Crimson + Venous Blue) */}
       {layers.vascular && !isolateMode && (
-        <VascularSystem
-          animationBloodFlow={layers.animationBloodFlow}
-          clippingPlane={clippingPlane}
-        />
+        <Suspense fallback={null}>
+          <VascularSystem
+            animationBloodFlow={layers.animationBloodFlow}
+            clippingPlane={clippingPlane}
+          />
+        </Suspense>
       )}
 
-      {/* Layer 5: Nervous System (Spine & Plexuses) */}
+      {/* Layer 5: Nervous System (Spinal Cord & Peripheral Nerves from Z-Anatomy) */}
       {layers.nervous && !isolateMode && (
-        <NervousSystem clippingPlane={clippingPlane} />
+        <Suspense fallback={null}>
+          <AuthenticSystemLayer
+            assetKey="nervous"
+            defaultColor="#facc15"
+            roughness={0.30}
+            opacity={0.95}
+            clippingPlane={clippingPlane}
+          />
+        </Suspense>
       )}
 
-      {/* Layer 6: Lymphatic System (Nodes & Vessels) */}
+      {/* Layer 6: Lymphatic System (Nodes, Spleen & Thymus from Z-Anatomy) */}
       {layers.lymphatic && !isolateMode && (
-        <LymphaticSystem clippingPlane={clippingPlane} />
+        <Suspense fallback={null}>
+          <AuthenticSystemLayer
+            assetKey="lymphatic"
+            defaultColor="#22c55e"
+            roughness={0.32}
+            opacity={0.90}
+            clippingPlane={clippingPlane}
+          />
+        </Suspense>
       )}
 
-      {/* Layer 7: Endocrine System (Thyroid & Adrenals) */}
-      {layers.endocrine && !isolateMode && (
-        <EndocrineSystem clippingPlane={clippingPlane} />
-      )}
-
-      {/* Layer 8: Urinary System (Ureters & Bladder) */}
+      {/* Layer 8: Urinary Tract (Ureters & Bladder from Z-Anatomy) */}
       {layers.urinary && !isolateMode && (
-        <UrinarySystem clippingPlane={clippingPlane} />
+        <Suspense fallback={null}>
+          <AuthenticSystemLayer
+            assetKey="urinary_tract"
+            defaultColor="#b86b5c"
+            roughness={0.34}
+            opacity={0.90}
+            clippingPlane={clippingPlane}
+          />
+        </Suspense>
       )}
 
       {/* Layer 9: Visceral Internal Organs */}
@@ -2077,8 +1808,8 @@ export function AnatomyViewer({
   // Smooth camera position with angle presets (auto-calibrated for narrow mobile vs desktop)
   const { targetPos, targetLookAt } = useMemo(() => {
     const isNarrowMobile = isMobile && typeof window !== 'undefined' && window.innerWidth < 450;
-    const mobileYOffset = isMobile && mobileSheetSnap === 'peek' ? 0.25 : (isMobile ? 0.08 : 0);
-    const zoomDist = isNarrowMobile ? 3.95 : (isMobile ? 3.65 : 2.85);
+    const mobileYOffset = isMobile && mobileSheetSnap === 'peek' ? 0.25 : (isMobile ? 0.06 : 0);
+    const zoomDist = isNarrowMobile ? 3.45 : (isMobile ? 3.20 : 2.55);
 
     if (currentOrgan && ORGANS[currentOrgan]) {
       const meta = ORGANS[currentOrgan];
@@ -2183,7 +1914,7 @@ export function AnatomyViewer({
       .filter((item) => {
         const name = item.name.toLowerCase();
         if (org === 'liver') return name.includes('liver') || name.includes('hepatic') || name.includes('gallbladder');
-        if (org === 'heart') return name.includes('heart') || name.includes('aorta') || name.includes('coronary') || name.includes('atrium') || name.includes('ventricle');
+        if (org === 'heart') return name.includes('heart') || name.includes('aorta') || name.includes('coronary') || name.includes('atrium') || (name.includes('ventricle') && !name.includes('lateral') && !name.includes('third') && !name.includes('fourth'));
         if (org === 'lungs') return name.includes('lung') || name.includes('bronch') || name.includes('pulmon');
         if (org === 'stomach') return name.includes('stomach') || name.includes('gastr') || name.includes('pylor');
         if (org === 'kidneys') return name.includes('kidney') || name.includes('renal');
@@ -2219,29 +1950,29 @@ export function AnatomyViewer({
             </p>
           </div>
 
-          {/* Clean, Essential Controls for General Users */}
-          <div className="flex items-center gap-1.5 text-xs relative">
+          {/* Clean, Essential Controls for General Users (Wraps cleanly on 360px/390px) */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs relative w-full sm:w-auto justify-between sm:justify-end">
             {/* Mobile View Switcher (< lg screens) */}
-            <div className="flex lg:hidden items-center bg-slate-800/90 p-0.5 rounded-xl border border-slate-700 mr-1">
+            <div className="flex lg:hidden items-center bg-slate-800/90 p-0.5 rounded-xl border border-slate-700">
               <button
                 onClick={() => setMobileTab('3d')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
                   mobileTab === '3d'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                🧍 3D Body
+                🧍 3D
               </button>
               <button
                 onClick={() => setMobileTab('findings')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${
                   mobileTab === 'findings'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span>📋 Findings ({activeReportRows.length})</span>
+                <span>📋 List ({activeReportRows.length})</span>
                 {highRiskOrgans.length > 0 && (
                   <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
                 )}
@@ -2799,10 +2530,10 @@ export function AnatomyViewer({
 
       {/* Main Split View: 3D Canvas + Interactive Finding HUD (Optimized for Mobile & Desktop) */}
       <div className="relative flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
-        {/* 3D Canvas Viewport */}
+        {/* 3D Canvas Viewport (~80% height on Mobile Portrait) */}
         <div
           className={`${isImmersiveMode ? 'lg:col-span-12' : 'lg:col-span-8'} relative w-full ${
-            mobileTab === 'findings' ? 'h-[36vh] sm:h-[45vh]' : 'h-[55vh] sm:h-[64vh]'
+            mobileTab === 'findings' ? 'h-[36vh] sm:h-[45vh]' : 'h-[76vh] sm:h-[78vh]'
           } lg:h-full cursor-grab active:cursor-grabbing bg-slate-950 transition-all duration-300`}
           onMouseDown={() => setIsInteracting(true)}
           onMouseUp={() => setIsInteracting(false)}
@@ -2982,9 +2713,9 @@ export function AnatomyViewer({
             </div>
           )}
 
-          {/* Hover Status Indicator floating in top-left */}
+          {/* Hover Status Indicator floating cleanly below Presets bar */}
           {hoveredOrgan && (
-            <div className="absolute top-14 left-4 z-10 pointer-events-none px-3 py-1 rounded-xl bg-slate-900/90 border border-sky-400/50 text-sky-200 text-xs font-bold shadow-lg animate-in fade-in duration-100 flex items-center gap-2">
+            <div className="absolute top-24 left-4 z-10 pointer-events-none px-3 py-1 rounded-xl bg-slate-900/90 border border-sky-400/50 text-sky-200 text-xs font-bold shadow-lg animate-in fade-in duration-100 flex items-center gap-2">
               <Crosshair className="w-3.5 h-3.5 text-sky-400 animate-spin" />
               <span>
                 {lang === 'hi' ? ORGANS[hoveredOrgan].nameHi : ORGANS[hoveredOrgan].nameEn} — Click to Zoom & Inspect
@@ -3021,8 +2752,8 @@ export function AnatomyViewer({
               dpr={[1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.75)]}
               performance={{ min: 0.5 }}
               camera={{
-                position: [0, 0.92 + (isMobile && mobileSheetSnap === 'peek' ? 0.25 : 0), typeof window !== 'undefined' && window.innerWidth < 450 ? 3.95 : isMobile ? 3.65 : 2.85],
-                fov: typeof window !== 'undefined' && window.innerWidth < 450 ? 52 : isMobile ? 48 : 44,
+                position: [0, 0.90 + (isMobile && mobileSheetSnap === 'peek' ? 0.25 : 0), typeof window !== 'undefined' && window.innerWidth < 450 ? 3.45 : isMobile ? 3.20 : 2.55],
+                fov: typeof window !== 'undefined' && window.innerWidth < 450 ? 50 : isMobile ? 48 : 44,
               }}
               gl={{
                 antialias: true,

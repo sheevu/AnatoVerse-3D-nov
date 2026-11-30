@@ -43,6 +43,7 @@ export function Navbar({
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language === 'hi' ? 'hi' : 'en';
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('vedashield_theme') === 'dark';
   });
@@ -62,24 +63,28 @@ export function Navbar({
     changeLanguage(next);
   };
 
-  const navItems = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: Activity },
-    { id: 'anatomy', label: t('nav.anatomy'), icon: HeartPulse },
+  const primaryNav = [
+    { id: 'anatomy', label: currentLang === 'hi' ? '3D एनाटॉमी' : '3D Atlas', icon: HeartPulse },
+    { id: 'scanner', label: currentLang === 'hi' ? 'रिपोर्ट स्कैन' : 'Scan Report', icon: ScanLine },
+    { id: 'dashboard', label: currentLang === 'hi' ? 'डैशबोर्ड' : 'Dashboard', icon: Activity },
     {
       id: 'chat',
-      label: currentLang === 'hi' ? 'लक्षण चर्चा (AI)' : 'Symptom Chat',
+      label: currentLang === 'hi' ? 'लक्षण चर्चा' : 'Symptom AI',
       icon: MessageSquare,
       highlight: true,
     },
-    { id: 'scanner', label: t('nav.scanner'), icon: ScanLine },
+  ];
+  const secondaryNav = [
     { id: 'wellness', label: t('nav.wellness'), icon: Sparkles },
     { id: 'medicines', label: t('nav.medicines'), icon: Pill },
     { id: 'records', label: t('nav.records'), icon: FileText },
     { id: 'family', label: t('nav.family'), icon: Users },
     { id: 'settings', label: t('nav.settings'), icon: Settings },
   ];
+  const isSecondaryActive = secondaryNav.some((s) => s.id === currentTab);
 
   return (
+    <>
     <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-white/85 backdrop-blur-md dark:border-emerald-950 dark:bg-slate-900/85 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
@@ -110,30 +115,66 @@ export function Navbar({
             </div>
           </div>
 
-          {/* Desktop Nav Items */}
-          <nav className="hidden md:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700">
-            {navItems.map((item) => {
+          {/* Desktop Nav Items (Clean 4 Primary + More Dropdown — Zero 1280px Overflow) */}
+          <nav className="hidden md:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700 relative">
+            {primaryNav.map((item) => {
               const Icon = item.icon;
               const isActive = currentTab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => onTabChange(item.id)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
+                  onClick={() => {
+                    onTabChange(item.id);
+                    setMoreMenuOpen(false);
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? item.highlight
-                        ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
+                        ? 'bg-emerald-600 text-white shadow-sm'
                         : 'bg-white text-emerald-800 dark:bg-slate-900 dark:text-emerald-400 shadow-sm'
                       : item.highlight
                       ? 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-700/50'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
                 </button>
               );
             })}
+            <button
+              onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                isSecondaryActive || moreMenuOpen
+                  ? 'bg-white text-emerald-800 dark:bg-slate-900 dark:text-emerald-400 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <span>{currentLang === 'hi' ? 'अन्य' : 'More'}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {moreMenuOpen && (
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1 z-50">
+                {secondaryNav.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        onTabChange(item.id);
+                        setMoreMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2 px-3 py-2 text-xs text-left hover:bg-emerald-50 dark:hover:bg-slate-800 ${
+                        currentTab === item.id ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </nav>
 
           {/* Right Header Actions */}
@@ -236,38 +277,71 @@ export function Navbar({
           </div>
         </div>
       </div>
+    </header>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-2 py-1.5">
+      {/* Mobile Bottom Navigation Bar (5 Clean Thumb Targets — Zero 360px-430px Overflow) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-1 py-1">
         <div className="flex items-center justify-around">
-          {navItems.map((item) => {
+          {primaryNav.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => onTabChange(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[10px] font-medium transition-colors ${
+                onClick={() => {
+                  onTabChange(item.id);
+                  setMoreMenuOpen(false);
+                }}
+                className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-[10px] font-medium transition-colors ${
                   isActive
                     ? 'text-emerald-600 dark:text-emerald-400 font-bold'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900'
                 }`}
               >
-                <div
-                  className={`p-1 rounded-lg ${
-                    isActive
-                      ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
-                      : ''
-                  }`}
-                >
+                <div className={`p-1 rounded-lg ${isActive ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300' : ''}`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className="truncate max-w-[58px]">{item.label}</span>
+                <span className="truncate max-w-[68px]">{item.label}</span>
               </button>
             );
           })}
+          <button
+            onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+            className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-[10px] font-medium transition-colors ${
+              isSecondaryActive || moreMenuOpen
+                ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <div className={`p-1 rounded-lg ${isSecondaryActive ? 'bg-emerald-100 dark:bg-emerald-950/80' : ''}`}>
+              <Settings className="w-4 h-4" />
+            </div>
+            <span>{currentLang === 'hi' ? 'अन्य' : 'More'}</span>
+          </button>
         </div>
+        {moreMenuOpen && (
+          <div className="absolute bottom-full right-2 mb-2 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl py-1 z-50">
+            {secondaryNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    onTabChange(item.id);
+                    setMoreMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs text-left hover:bg-emerald-50 dark:hover:bg-slate-800 ${
+                    currentTab === item.id ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-    </header>
+    </>
   );
 }

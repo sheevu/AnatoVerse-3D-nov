@@ -198,7 +198,11 @@ export function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main
+        className={`flex-1 max-w-7xl w-full mx-auto ${
+          currentTab === 'anatomy' ? 'px-1 sm:px-6 lg:px-8 py-1 sm:py-4' : 'px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
+        }`}
+      >
         {currentTab === 'dashboard' && (
           <HealthDashboard
             activeProfile={activeProfile}
